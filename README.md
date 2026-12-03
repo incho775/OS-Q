@@ -146,6 +146,16 @@ non-UI source roots and requires `non_ui_ui_dependency_count=0`.
 | [DESIGN.md](DESIGN.md), [docs/design-concepts/](docs/design-concepts/README.md) | Desktop and web UI design |
 | [packages/README.md](packages/README.md) | OS-Q package contents |
 
+## License
+
+OS-Q's own source code and documentation are licensed under the GNU General
+Public License, version 3 or (at your option) any later version
+(`GPL-3.0-or-later`); see [LICENSE](LICENSE). A file that states another
+license keeps it: the `osq-repo-keyring` packaging metadata is MIT.
+Third-party software that the build downloads or bundles keeps its own
+license, including the Debian packages, the Codex CLI (Apache-2.0), the Google
+Antigravity CLI (Google's terms of service), and the UI's npm dependencies.
+
 ## Contributing
 
 OS-Q is not accepting outside contributions at this time. Pull requests,

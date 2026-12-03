@@ -1,5 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: OS-Q upgrade fixture
 Source: local://packages/osq-upgrade-fixture
-License: MIT
- This fixture is distributed under the MIT license.
+License: GPL-3+
+ This fixture is distributed under the GNU General Public License, version 3
+ or (at your option) any later version. The full text is in
+ /usr/share/common-licenses/GPL-3.

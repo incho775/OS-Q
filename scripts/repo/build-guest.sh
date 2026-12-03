@@ -383,11 +383,11 @@ build_package() {
       install -d -m 0755 "$stage/usr/bin" "$stage/usr/share/doc/$name"
       printf '#!/bin/sh\nprintf "%%s\\n" "%s 1.0.0-1"\n' "$name" > "$stage/usr/bin/$name"
       chmod 0755 "$stage/usr/bin/$name"
-      printf 'OS-Q local deterministic fixture; MIT license.\n' > "$stage/usr/share/doc/$name/copyright"
+      printf 'OS-Q local deterministic fixture; GPL-3.0-or-later.\n' > "$stage/usr/share/doc/$name/copyright"
       ;;
     osq-missing-dep-fixture)
       install -d -m 0755 "$stage/usr/share/doc/$name"
-      printf 'OS-Q local deterministic negative fixture; MIT license.\n' > "$stage/usr/share/doc/$name/copyright"
+      printf 'OS-Q local deterministic negative fixture; GPL-3.0-or-later.\n' > "$stage/usr/share/doc/$name/copyright"
       ;;
   esac
   if [[ -d "$stage/usr/bin" ]]; then find "$stage/usr/bin" -type f -exec chmod 0755 {} +; fi

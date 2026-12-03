@@ -17,7 +17,7 @@ from typing import Iterable
 
 SCHEMA_VERSION = 1
 UI_LAYER = "u" + "i"
-TOP_LEVEL_FILES = frozenset({".gitignore", ".ignore", "AGENTS.md", "Brewfile", "CLAUDE.md", "DESIGN.md", "Makefile", "README.md"})
+TOP_LEVEL_FILES = frozenset({".gitignore", ".ignore", "AGENTS.md", "Brewfile", "CLAUDE.md", "DESIGN.md", "LICENSE", "Makefile", "README.md"})
 TOP_LEVEL_DIRECTORIES = frozenset({"builder", "config", "docs", "packages", "scripts", "tests", UI_LAYER, "vm-runner"})
 IGNORED_TOP_LEVEL = frozenset({".git", ".omc", ".omx", "graft", "out", ".DS_Store", ".pytest_cache", "__pycache__"})
 IGNORED_PREFIXES = (
