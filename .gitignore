@@ -17,7 +17,12 @@ __pycache__/
 # Local agent and tool state.
 .omc/
 .omx/
-.claude/settings.local.json
+# Personal agent settings and Spec Kit working files.
+.claude/
+/.specify/
+/specs/
+/AGENTS.md
+/CLAUDE.md
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 

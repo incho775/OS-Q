@@ -17,15 +17,16 @@ from typing import Iterable
 
 SCHEMA_VERSION = 1
 UI_LAYER = "u" + "i"
-TOP_LEVEL_FILES = frozenset({".gitignore", ".ignore", "AGENTS.md", "Brewfile", "CLAUDE.md", "DESIGN.md", "LICENSE", "Makefile", "README.md"})
+TOP_LEVEL_FILES = frozenset({".gitignore", ".ignore", "Brewfile", "DESIGN.md", "LICENSE", "Makefile", "README.md"})
 TOP_LEVEL_DIRECTORIES = frozenset({"builder", "config", "docs", "packages", "scripts", "tests", UI_LAYER, "vm-runner"})
-IGNORED_TOP_LEVEL = frozenset({".git", ".omc", ".omx", "graft", "out", ".DS_Store", ".pytest_cache", "__pycache__"})
+# Personal agent settings and Spec Kit working files are gitignored and not image build inputs.
+IGNORED_TOP_LEVEL = frozenset({".claude", ".git", ".omc", ".omx", ".specify", "AGENTS.md", "CLAUDE.md", "graft", "out", "specs", ".DS_Store", ".pytest_cache", "__pycache__"})
 IGNORED_PREFIXES = (
     (UI_LAYER, "node_modules"),
     (UI_LAYER, "dist"),
     ("vm-runner", ".build"),
 )
-IGNORED_DIRECTORY_NAMES = frozenset({"__pycache__", ".pytest_cache", ".omc", ".omx"})
+IGNORED_DIRECTORY_NAMES = frozenset({"__pycache__", ".pytest_cache", ".claude", ".omc", ".omx"})
 IGNORED_FILE_NAMES = frozenset({".DS_Store"})
 IGNORED_FILE_SUFFIXES = frozenset({".pyc", ".pyo"})
 
@@ -164,7 +165,7 @@ def build_manifest(root: pathlib.Path) -> dict[str, object]:
         "policy": {
             "top_level_files": sorted(TOP_LEVEL_FILES, key=os.fsencode),
             "top_level_directories": sorted(TOP_LEVEL_DIRECTORIES, key=os.fsencode),
-            "excluded": [".git/", "**/.omc/", "**/.omx/", "graft/", "out/", UI_LAYER + "/node_modules/", UI_LAYER + "/dist/", "vm-runner/.build/", "**/__pycache__/", "**/.pytest_cache/", "**/*.py[co]", "**/.DS_Store"],
+            "excluded": ["**/.claude/", ".git/", "**/.omc/", "**/.omx/", ".specify/", "AGENTS.md", "CLAUDE.md", "graft/", "out/", "specs/", UI_LAYER + "/node_modules/", UI_LAYER + "/dist/", "vm-runner/.build/", "**/__pycache__/", "**/.pytest_cache/", "**/*.py[co]", "**/.DS_Store"],
             "forbidden": ["symlinks", "**/secrets/**", "unknown top-level paths", "non-regular files"],
         },
         "file_count": len(entries),
