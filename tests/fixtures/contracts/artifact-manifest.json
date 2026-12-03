@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "product": "OS-Q",
+  "version": "0.1.0-dev",
+  "architecture": "arm64",
+  "artifacts": {
+    "kernel": {"path": "out/artifacts/0.1.0-dev/vmlinuz", "bytes": 1024, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    "initramfs": {"path": "out/artifacts/0.1.0-dev/initrd.img", "bytes": 2048, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+    "base_disk": {"path": "out/artifacts/0.1.0-dev/os-q.raw", "bytes": 4096, "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+  },
+  "kernel_command_line": "console=hvc0 root=/dev/vda rw",
+  "repository_share": {"tag": "osq-repo", "mount_path": "/run/osq/repo", "apt_source": "file:/run/osq/repo", "read_only": true},
+  "base_disk_policy": {"finalized_mode": "read-only", "stateful_boot_mode": "named-disposable-full-copy"},
+  "build_input_set_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+}
+

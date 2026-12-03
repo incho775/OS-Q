@@ -1,0 +1,7 @@
+PRETTY_NAME="OS-Q 0.1.0-dev"
+NAME="OS-Q"
+VERSION_ID="0.1.0-dev"
+VERSION="0.1.0-dev"
+ID=os-q
+ID_LIKE=debian
+HOME_URL="https://os-q.local/"

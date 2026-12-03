@@ -1,0 +1,94 @@
+#!/bin/sh
+set -eu
+
+export LC_ALL=C
+mount_path=/run/osq/init
+authorized_keys=$mount_path/authorized_keys
+nonce_file=$mount_path/nonce
+installed_key=/home/developer/.ssh/authorized_keys
+temporary_key=
+mounted=0
+
+fail() {
+  exit 1
+}
+
+cleanup() {
+  if [ -n "$temporary_key" ]; then
+    rm -f -- "$temporary_key"
+  fi
+  if [ "$mounted" -eq 1 ]; then
+    umount "$mount_path" >/dev/null 2>&1 || true
+  fi
+  rmdir "$mount_path" >/dev/null 2>&1 || true
+}
+
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+install -d -m 0755 "$mount_path"
+if ! mount -t virtiofs -o ro,nosuid,nodev,noexec osq-init "$mount_path" >/dev/null 2>&1; then
+  # A persistent /home may still hold an earlier run's key; without a fresh
+  # init share this boot provisions no SSH access.
+  rm -f -- "$installed_key" 2>/dev/null || true
+  exit 0
+fi
+mounted=1
+
+entries=$(find "$mount_path" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
+[ "$entries" = "$(printf 'authorized_keys\nnonce')" ] || fail
+for file in "$authorized_keys" "$nonce_file"; do
+  [ -f "$file" ] && [ ! -L "$file" ] || fail
+  [ "$(stat -c '%a' "$file")" = 400 ] || fail
+done
+
+[ "$(wc -l < "$authorized_keys" | tr -d ' ')" = 1 ] || fail
+if grep -q '[[:cntrl:]]' "$authorized_keys"; then
+  fail
+fi
+awk '
+  NF < 2 { exit 1 }
+  $1 !~ /^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh.com|sk-ecdsa-sha2-nistp256@openssh.com)$/ { exit 1 }
+  $2 !~ /^[A-Za-z0-9+\/=]+$/ { exit 1 }
+' "$authorized_keys" || fail
+
+fingerprint_record=$(ssh-keygen -lf "$authorized_keys" -E sha256 2>/dev/null) || fail
+fingerprint=$(printf '%s\n' "$fingerprint_record" | awk 'NR == 1 { value = $2 } END { if (NR != 1) exit 1; print value }') || fail
+case "$fingerprint" in
+  SHA256:*) ;;
+  *) fail ;;
+esac
+fingerprint_value=${fingerprint#SHA256:}
+[ "${#fingerprint_value}" -eq 43 ] || fail
+case "$fingerprint_value" in
+  *[!A-Za-z0-9+/]*) fail ;;
+esac
+
+nonce=$(cat "$nonce_file")
+[ "$(stat -c '%s' "$nonce_file")" -eq 64 ] || fail
+[ "${#nonce}" -eq 64 ] || fail
+case "$nonce" in
+  *[!0-9a-f]*) fail ;;
+esac
+
+install -d -m 0700 -o developer -g developer /home/developer/.ssh
+temporary_key=$(mktemp /home/developer/.ssh/.authorized_keys.XXXXXX)
+install -m 0600 -o developer -g developer "$authorized_keys" "$temporary_key"
+mv -f -- "$temporary_key" "$installed_key"
+temporary_key=
+
+# The finalized base keeps the account locked with "!". On the disposable SSH
+# boot, "NP" is deliberately not a crypt(3) result and therefore cannot match
+# any Unix password, without using a lock prefix that also blocks public keys.
+/usr/sbin/usermod --password NP developer
+[ "$(awk -F: '$1 == "developer" { print $2 }' /etc/shadow)" = NP ] || fail
+
+ssh-keygen -A >/dev/null 2>&1 || fail
+systemctl disable --no-reload osq-init.service >/dev/null 2>&1 || fail
+[ "$(systemctl is-enabled osq-init.service 2>/dev/null || true)" = disabled ] || fail
+
+umount "$mount_path" >/dev/null 2>&1 || fail
+mounted=0
+rmdir "$mount_path" >/dev/null 2>&1 || fail
+
+printf 'OSQ_SSH_KEY {"nonce":"%s","fingerprint":"%s"}\n' "$nonce" "$fingerprint" > /dev/hvc0

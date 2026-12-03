@@ -1,0 +1,8 @@
+Package: osq-missing-dep-fixture
+Version: 1.0.0-1
+Architecture: arm64
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: utils
+Priority: optional
+Depends: osq-dependency-never-published (= 1.0.0-1)
+Description: Negative fixture with an intentionally absent dependency

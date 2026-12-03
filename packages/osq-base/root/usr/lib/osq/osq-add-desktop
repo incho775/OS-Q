@@ -1,0 +1,17 @@
+#!/bin/sh
+# Panel "+" button: add one workspace. A single workspace is plain "Desktop";
+# from two on they are numbered. Names the user changed are kept. Ten at most.
+set -eu
+count=$(($(xfconf-query -c xfwm4 -p /general/workspace_count) + 1))
+[ "$count" -le 10 ] || exit 0
+names=$(xfconf-query -c xfwm4 -p /general/workspace_names 2>/dev/null | sed '1,2d')
+set --
+i=1
+while [ "$i" -le "$count" ]; do
+  name=$(printf '%s\n' "$names" | sed -n "${i}p")
+  case $name in ''|Desktop|Desktop\ [0-9]*) name="Desktop $i" ;; esac
+  set -- "$@" -t string -s "$name"
+  i=$((i + 1))
+done
+xfconf-query -c xfwm4 -p /general/workspace_names -n -a "$@"
+xfconf-query -c xfwm4 -p /general/workspace_count -n -t int -s "$count"

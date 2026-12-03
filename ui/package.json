@@ -1,0 +1,27 @@
+{
+  "name": "@os-q/developer-console",
+  "version": "0.1.0-dev",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check:fsd": "node scripts/check-fsd.mjs",
+    "test:fsd": "node --test scripts/check-fsd.test.mjs",
+    "test": "npm run test:fsd && npm run check:fsd && npm run build"
+  },
+  "dependencies": {
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.1.1",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.3",
+    "typescript": "7.0.2",
+    "vite": "8.1.5"
+  }
+}
+

@@ -1,0 +1,12 @@
+[Unit]
+Description=Read-only OS-Q development repository
+Before=apt-daily.service apt-daily-upgrade.service
+
+[Mount]
+What=osq-repo
+Where=/run/osq/repo
+Type=virtiofs
+Options=ro,nosuid,nodev,noexec
+
+[Install]
+WantedBy=local-fs.target

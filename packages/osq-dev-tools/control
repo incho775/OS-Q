@@ -1,0 +1,8 @@
+Package: osq-dev-tools
+Version: @VERSION@
+Architecture: all
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: devel
+Priority: optional
+Depends: osq-base (= @BASE_VERSION@)
+Description: Small OS-Q development diagnostics

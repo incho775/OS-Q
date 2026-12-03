@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "fusion": {
+    "version": "26.0.0",
+    "build": "25388279"
+  },
+  "required_settings": {
+    "enableOSShortcuts": false,
+    "cmdKeyFilterType": "none"
+  },
+  "required_guest_super_passthrough": [
+    {"host": "Command-Tab", "guest": "Super-Tab"},
+    {"host": "Command-Shift-Tab", "guest": "Super-Shift-Tab"},
+    {"host": "Command-Space", "guest": "Super-Space"},
+    {"host": "Command-Shift-3", "guest": "Super-Shift-3"},
+    {"host": "Command-Shift-4", "guest": "Super-Shift-4"}
+  ],
+  "forbidden_host_mappings": [
+    "Command-to-Control",
+    "CycleWindow",
+    "Quit",
+    "Hide",
+    "Screenshot",
+    "other-host-actions"
+  ]
+}

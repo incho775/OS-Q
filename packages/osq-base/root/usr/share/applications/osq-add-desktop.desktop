@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Add desktop
+Comment=Add a workspace
+Exec=/usr/lib/osq/osq-add-desktop
+Icon=list-add-symbolic
+NoDisplay=true

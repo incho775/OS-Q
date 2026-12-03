@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+remove_diversions() {
+  for path in /etc/issue /usr/lib/os-release; do
+    dpkg-divert --package osq-base --remove --rename --divert "$path.debian" "$path"
+  done
+}
+case "$1" in
+  remove|purge|abort-install|disappear) remove_diversions ;;
+  # Versions before 0.1.0-dev7 had no diversions; undo the ones the failed preinst added.
+  abort-upgrade) if dpkg --compare-versions "$2" lt 0.1.0-dev7; then remove_diversions; fi ;;
+esac

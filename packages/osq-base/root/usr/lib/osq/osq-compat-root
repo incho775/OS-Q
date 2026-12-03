@@ -1,0 +1,224 @@
+#!/bin/sh
+set -eu
+IFS=' 
+	'
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+LC_ALL=C
+LANG=C
+export PATH LC_ALL LANG
+unset APT_CONFIG BASH_ENV ENV CDPATH GLOBIGNORE POSIXLY_CORRECT
+
+canonical_source=/etc/apt/sources.list.d/osq.sources
+apt_configuration_root=/etc/apt
+temporary_source=/run/osq/osq-compat.sources
+repository_root=/run/osq/repo
+upgrade_v1='@FIXTURE_V1_VERSION@'
+upgrade_v2='@FIXTURE_V2_VERSION@'
+
+fail() {
+  code=$1
+  shift
+  printf 'osq_result=FAIL\nosq_error=%s\n' "$*" >&2
+  exit "$code"
+}
+
+usage() {
+  fail 64 'expected exactly one closed action'
+}
+
+require_canonical_source() {
+  [ -f "$canonical_source" ] && [ ! -L "$canonical_source" ] || fail 65 'canonical_source_not_regular'
+  [ "$(/usr/bin/stat -c '%a:%u:%g' "$canonical_source")" = '644:0:0' ] || fail 65 'canonical_source_metadata'
+  actual=$(/usr/bin/sha256sum "$canonical_source" | /usr/bin/cut -d ' ' -f 1)
+  [ "$actual" = '742ab7e0bc4c080e34cf21b91d92b3f28366e69c166e8684c88a8192399bb0be' ] || fail 65 'canonical_source_tampered'
+  [ -d "$repository_root" ] && [ ! -L "$repository_root" ] || fail 65 'repository_mount_missing'
+  configured_sources=$(/usr/bin/find "$apt_configuration_root" -xdev \( -type f -o -type l \) \
+    \( -name '*.list' -o -name '*.sources' \) -print)
+  [ "$configured_sources" = "$canonical_source" ] || fail 65 'unexpected_apt_source'
+}
+
+write_source() {
+  uri=$1
+  [ -d /run/osq ] && [ ! -L /run/osq ] || fail 65 'runtime_directory_invalid'
+  umask 077
+  : > "$temporary_source"
+  [ -f "$temporary_source" ] && [ ! -L "$temporary_source" ] || fail 65 'temporary_source_invalid'
+  printf 'Types: deb\nURIs: %s\nSuites: osq\nComponents: main\nArchitectures: arm64\nSigned-By: /usr/share/keyrings/osq-dev-archive-keyring.gpg\n' "$uri" > "$temporary_source"
+  /usr/bin/chmod 0600 "$temporary_source"
+  /usr/bin/chown 0:0 "$temporary_source"
+}
+
+cleanup_source() {
+  /usr/bin/rm -f "$temporary_source"
+}
+
+apt_get() {
+  /usr/bin/env -i PATH="$PATH" LC_ALL=C LANG=C DEBIAN_FRONTEND=noninteractive \
+    /usr/bin/apt-get \
+    -o "Dir::Etc::sourcelist=$temporary_source" \
+    -o 'Dir::Etc::sourceparts=-' \
+    -o 'APT::Architecture=arm64' \
+    -o 'APT::Architectures=arm64' \
+    -o 'Acquire::Languages=none' \
+    -o 'Acquire::AllowInsecureRepositories=false' \
+    -o 'Acquire::AllowDowngradeToInsecureRepositories=false' \
+    -o 'APT::Get::AllowUnauthenticated=false' "$@"
+}
+
+audit() {
+  audit_output=$(/usr/bin/env -i PATH="$PATH" LC_ALL=C LANG=C /usr/bin/dpkg --audit)
+  [ -z "$audit_output" ] || fail 65 'dpkg_audit_not_empty'
+}
+
+with_source() {
+  source_uri=$1
+  shift
+  write_source "$source_uri"
+  trap cleanup_source EXIT HUP INT TERM
+  apt_get update
+  apt_get --no-install-recommends "$@"
+  audit
+  cleanup_source
+  trap - EXIT HUP INT TERM
+  require_canonical_source
+}
+
+cp001_install_v1() {
+  with_source 'file:/run/osq/repo/compat/v1' -y install "osq-upgrade-fixture=$upgrade_v1"
+  cp001_v1_output=$(/usr/bin/osq-upgrade-fixture)
+  cp001_v1_version=$(/usr/bin/dpkg-query -W -f='${Version}' osq-upgrade-fixture)
+  [ "$cp001_v1_output" = v1 ] && [ "$cp001_v1_version" = "$upgrade_v1" ] || fail 65 'cp001_v1_execution'
+}
+
+cp001_upgrade_v2() {
+  with_source 'file:/run/osq/repo/compat/v2' -y install "osq-upgrade-fixture=$upgrade_v2"
+  cp001_v2_output=$(/usr/bin/osq-upgrade-fixture)
+  cp001_v2_version=$(/usr/bin/dpkg-query -W -f='${Version}' osq-upgrade-fixture)
+  [ "$cp001_v2_output" = v2 ] && [ "$cp001_v2_version" = "$upgrade_v2" ] || fail 65 'cp001_v2_execution'
+}
+
+cp001_remove() {
+  with_source 'file:/run/osq/repo' -y purge osq-upgrade-fixture
+  ! /usr/bin/dpkg-query -W osq-upgrade-fixture >/dev/null 2>&1 || fail 65 'cp001_remove'
+}
+
+cp007_install() {
+  with_source 'file:/run/osq/repo' -y install "osq-upgrade-fixture=$upgrade_v2"
+  cp007_output=$(/usr/bin/osq-upgrade-fixture)
+  cp007_version=$(/usr/bin/dpkg-query -W -f='${Version}' osq-upgrade-fixture)
+  cp007_architecture=$(/usr/bin/dpkg-query -W -f='${Architecture}' osq-upgrade-fixture)
+  cp007_deb=$repository_root/pool/main/o/osq-upgrade-fixture/osq-upgrade-fixture_${upgrade_v2}_arm64.deb
+  [ -f "$cp007_deb" ] && [ ! -L "$cp007_deb" ] || fail 65 'cp007_deb_missing'
+  cp007_sha256=$(/usr/bin/sha256sum "$cp007_deb" | /usr/bin/cut -d ' ' -f 1)
+  [ "$cp007_output" = v2 ] && [ "$cp007_version" = "$upgrade_v2" ] && \
+    [ "$cp007_architecture" = arm64 ] || fail 65 'cp007_execution'
+}
+
+cp007_remove() {
+  with_source 'file:/run/osq/repo' -y purge osq-upgrade-fixture
+  ! /usr/bin/dpkg-query -W osq-upgrade-fixture >/dev/null 2>&1 || fail 65 'cp007_remove'
+}
+
+cp008_install() {
+  with_source 'file:/run/osq/repo' -y install 'osq-multi-dep=1.0.0-1'
+  for package in osq-dependency-a osq-dependency-b osq-multi-dep; do
+    [ "$(/usr/bin/dpkg-query -W -f='${db:Status-Status}' "$package")" = installed ] || fail 65 'cp008_dependency_state'
+  done
+  cp008_output=$(/usr/bin/osq-multi-dep)
+  cp008_dependency_a=$(/usr/bin/dpkg-query -W -f='${Version}' osq-dependency-a)
+  cp008_dependency_b=$(/usr/bin/dpkg-query -W -f='${Version}' osq-dependency-b)
+  [ "$cp008_output" = 'osq-multi-dep 1.0.0-1' ] && \
+    [ "$cp008_dependency_a" = '1.0.0-1' ] && [ "$cp008_dependency_b" = '1.0.0-1' ] || fail 65 'cp008_execution'
+}
+
+cp008_remove() {
+  with_source 'file:/run/osq/repo' -y purge osq-multi-dep osq-dependency-a osq-dependency-b
+  for package in osq-dependency-a osq-dependency-b osq-multi-dep; do
+    ! /usr/bin/dpkg-query -W "$package" >/dev/null 2>&1 || fail 65 'cp008_remove'
+  done
+}
+
+rosetta_activate() {
+  mount_path=/run/osq/rosetta
+  interpreter=/run/osq/rosetta/rosetta
+  [ -d /run/osq ] && [ ! -L /run/osq ] || fail 65 'runtime_directory_invalid'
+  if [ ! -e "$mount_path" ]; then
+    /usr/bin/install -d -m 0755 -o 0 -g 0 "$mount_path"
+  fi
+  [ -d "$mount_path" ] && [ ! -L "$mount_path" ] || fail 65 'rosetta_mountpoint_invalid'
+  if ! /usr/bin/mountpoint -q "$mount_path"; then
+    /usr/bin/mount -t virtiofs -o ro,nosuid,nodev osq-rosetta "$mount_path"
+  fi
+  [ "$(/usr/bin/findmnt -rn -M "$mount_path" -o FSTYPE)" = virtiofs ] || fail 65 'rosetta_fstype'
+  [ "$(/usr/bin/findmnt -rn -M "$mount_path" -o SOURCE)" = osq-rosetta ] || fail 65 'rosetta_tag'
+  mount_options=$(/usr/bin/findmnt -rn -M "$mount_path" -o OPTIONS)
+  case ",$mount_options," in *,ro,*) ;; *) fail 65 'rosetta_mount_not_read_only' ;; esac
+  case ",$mount_options," in *,nosuid,*) ;; *) fail 65 'rosetta_mount_suid' ;; esac
+  case ",$mount_options," in *,nodev,*) ;; *) fail 65 'rosetta_mount_devices' ;; esac
+  case ",$mount_options," in *,noexec,*) fail 65 'rosetta_mount_noexec' ;; esac
+  [ -f "$interpreter" ] && [ ! -L "$interpreter" ] && [ -x "$interpreter" ] || fail 65 'rosetta_runtime_invalid'
+
+  if ! /usr/bin/mountpoint -q /proc/sys/fs/binfmt_misc; then
+    /usr/sbin/modprobe binfmt_misc
+    /usr/bin/mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+  fi
+  [ -w /proc/sys/fs/binfmt_misc/register ] || fail 65 'binfmt_misc_unavailable'
+  if /usr/sbin/update-binfmts --display rosetta >/dev/null 2>&1; then
+    /usr/sbin/update-binfmts --remove rosetta "$interpreter"
+  fi
+  /usr/sbin/update-binfmts --install rosetta "$interpreter" \
+    --magic '\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x3e\x00' \
+    --mask '\xff\xff\xff\xff\xff\xfe\xfe\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff' \
+    --credentials yes --preserve yes --fix-binary yes
+  /usr/bin/grep -Fx 'enabled' /proc/sys/fs/binfmt_misc/rosetta >/dev/null
+  /usr/bin/grep -Fx "interpreter $interpreter" /proc/sys/fs/binfmt_misc/rosetta >/dev/null
+  /usr/bin/grep -Fx 'magic 7f454c4602010100000000000000000002003e00' /proc/sys/fs/binfmt_misc/rosetta >/dev/null
+  /usr/bin/grep -Fx 'mask fffffffffffefe00fffffffffffffffffeffffff' /proc/sys/fs/binfmt_misc/rosetta >/dev/null
+  for flag in P O C F; do
+    /usr/bin/grep -Eq "^flags:.*$flag" /proc/sys/fs/binfmt_misc/rosetta || fail 65 'rosetta_registration_flags'
+  done
+  printf 'osq_action=rosetta-activate\nosq_mount=%s\nosq_binfmt=rosetta\nosq_result=PASS\n' "$mount_path"
+}
+
+[ "$#" -eq 1 ] || usage
+action=$1
+case "$action" in
+  cp-001|cp-007|cp-008)
+    require_canonical_source
+    ;;
+  rosetta-activate)
+    ;;
+  *) usage ;;
+esac
+
+case "$action" in
+  cp-001)
+    cp001_install_v1
+    cp001_upgrade_v2
+    cp001_remove
+    audit
+    printf 'cp001_v1_output=%s\ncp001_v1_version=%s\ncp001_v2_output=%s\ncp001_v2_version=%s\n' \
+      "$cp001_v1_output" "$cp001_v1_version" "$cp001_v2_output" "$cp001_v2_version"
+    printf 'cp001_removed=yes\ncp001_dpkg_audit_empty=yes\n'
+    printf 'cp001_source_v1=file:/run/osq/repo/compat/v1\ncp001_source_v2=file:/run/osq/repo/compat/v2\n'
+    printf 'cp001_source_restored=file:/run/osq/repo\ncp001_http_source_count=0\n'
+    ;;
+  cp-007)
+    cp007_install
+    cp007_remove
+    audit
+    printf 'cp007_package=osq-upgrade-fixture\ncp007_version=%s\ncp007_architecture=%s\n' \
+      "$cp007_version" "$cp007_architecture"
+    printf 'cp007_output=%s\ncp007_sha256=%s\ncp007_removed=yes\ncp007_dpkg_audit_empty=yes\n' \
+      "$cp007_output" "$cp007_sha256"
+    ;;
+  cp-008)
+    cp008_install
+    cp008_remove
+    audit
+    printf 'cp008_output=%s\ncp008_dependency_a=%s\ncp008_dependency_b=%s\n' \
+      "$cp008_output" "$cp008_dependency_a" "$cp008_dependency_b"
+    printf 'cp008_source_count=1\ncp008_http_source_count=0\ncp008_removed=yes\ncp008_dpkg_audit_empty=yes\n'
+    ;;
+  rosetta-activate) rosetta_activate ;;
+esac

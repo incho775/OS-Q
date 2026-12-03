@@ -1,0 +1,479 @@
+# OS-Q system design
+
+This is the top-down map of OS-Q at version `0.1.0-dev`, last checked against
+the tree on 2026-12-04. It explains what the parts are and how they fit. The
+topic documents hold the detail and stay authoritative for it:
+
+| Document | Covers |
+| --- | --- |
+| [architecture.md](architecture.md) | Boundary decisions, gate by gate |
+| [security.md](security.md), [signing.md](signing.md) | Trust model, key handling, signer lifecycle |
+| [testing.md](testing.md), [performance.md](performance.md), [compatibility.md](compatibility.md) | Gates and evidence |
+| [troubleshooting.md](troubleshooting.md) | `OSQ_E_*` diagnostics and recovery |
+| [../DESIGN.md](../DESIGN.md) | Visual and product design of the desktop and web surfaces |
+
+## 1. What OS-Q is
+
+OS-Q is a Debian 13 (trixie) ARM64 guest system for Apple Silicon Macs. It
+boots through Apple Virtualization. Debian's kernel and userspace are used
+unchanged; OS-Q adds a small set of its own packages and the tooling that
+builds, signs, boots, and verifies the result.
+
+The system exists to give AI coding agents an OS-level security boundary. The
+priority order is that agents run smoothly inside the guest first; hosting an
+application on top of that boundary comes second.
+
+Design rules that shape every part:
+
+1. **Stay ordinary Debian.** Native ARM64 Linux software runs against the
+   normal glibc, APT, and shared-library interfaces.
+2. **Pin every input.** Downloads, the Debian snapshot, and package closures
+   are locked by version and digest in `config/`; evidence schemas are
+   versioned there.
+3. **Fail closed.** A missing pin, a bad signature, or stale evidence stops
+   the build or gate. Nothing falls back to an unpinned source.
+4. **Immutable system, disposable runs.** The base image is never written.
+   Runs that need a writable root use a full copy that is deleted on exit.
+   `/home` is the one place that can persist.
+5. **Agents get a closed privilege surface.** An agent runs as an ordinary
+   user under a fixed policy. Root actions go through a broker that accepts a
+   closed set of requests.
+
+Status: OS-Q is a personal project. It has not been validated for general
+use; the claims in this document hold only for the author's own host and the
+gates in this repository (see the notice in [../README.md](../README.md)).
+
+Out of scope: a custom kernel or userspace, DMG and Windows EXE
+compatibility, QEMU as a release path, installing Rosetta, and a production
+signing key.
+
+## 2. System at a glance
+
+```text
+macOS host (Apple Silicon, macOS 26 or later)
+|- make + scripts/           orchestration, contracts, gates
+|- Lima (pinned, under out/tools/lima, VZ driver)
+|  |- osq-m1-builder         persistent Debian 13 VM: packages, unsigned
+|  |                         repository, image, all ext4 work
+|  `- osqs-k-* / osqs-r-*    one fresh VM per key or signing operation,
+|                            no mounts, deleted before output is published
+|- out/                      every generated file (git-ignored)
+|  |- repository/            signed APT repository
+|  |- artifacts/<version>/   kernel, initramfs, raw image, manifest
+|  |- vm/state/<name>.raw    persistent /home disks
+|  `- reports/, logs/        evidence
+`- vm-runner (osq-vm, Swift) Apple Virtualization
+   `- OS-Q guest
+      |- /dev/vda            root: immutable base or disposable copy
+      |- /dev/vdb            optional state disk mounted at /home
+      `- VirtioFS shares     osq-repo, osq-init, osq-project, osq-rosetta
+```
+
+## 3. Repository layout
+
+| Path | Role | Language |
+| --- | --- | --- |
+| `config/` | Input lock, package selections and closures, JSON schemas | data |
+| `builder/` | Lima templates for the builder and the signer | YAML |
+| `packages/` | Sources of the OS-Q Debian packages | shell, config, Rust |
+| `scripts/` | Build and gate scripts for host, builder, and guest | Bash, Python |
+| `tests/` | Unit tests, evidence builders, evidence validators | Python, shell |
+| `vm-runner/` | The `osq-vm` runner | Swift |
+| `ui/` | Host-only web desktop and developer console preview | TypeScript, React |
+| `docs/`, `DESIGN.md` | Documentation | Markdown |
+| `out/` | Generated output, including the development signing key | ignored |
+
+## 4. Pinned inputs and contracts
+
+`config/versions.lock` is a flat `KEY=VALUE` file; duplicate keys fail. It
+pins the product version, the Debian snapshot (`20260717T000000Z`) with the
+digests of its `InRelease`, `Release`, and `Packages.xz` files, the kernel
+(`6.12.94-1`), `mmdebstrap`, the builder cloud image, Lima, the Codex and
+Antigravity CLI archives, the repository key fingerprint and signing epoch,
+every OS-Q package version, and the AMD64 fixture digests.
+
+`config/packages/` separates choice from closure:
+
+| File | Meaning |
+| --- | --- |
+| `builder.top-level`, `signer.top-level`, `mirror.top-level` | Packages chosen by hand |
+| `builder.list`, `mirror.list` | The complete resolved closure, regenerated by `make builder-package-lock` and `make mirror-package-lock` |
+| `signer.list` | The signer's closure; every row must also appear byte for byte in `builder.list` |
+| `image.top-level` | Exact `name=version` inputs of the guest image; the installed closure is written to `package-lock.txt` at build time |
+
+`config/schemas/` holds the closed JSON schemas for the artifact manifest,
+metrics, test summary, reproducibility delta, and the compatibility and Codex
+evidence documents.
+
+`make contracts` runs `scripts/contracts/validate.py`, which checks the lock,
+the package lists, the schemas, and the literal content of security-relevant
+package files such as the sudoers fragments and agent policies. The validator
+hard-codes many expected values, so changing a pinned input means editing the
+lock and the validator together.
+
+## 5. Build pipeline
+
+| Step | Command | Runs in | Result |
+| --- | --- | --- | --- |
+| Validate contracts | `make contracts` | host | pass or `OSQ_E_*` |
+| Check host | `make diagnose-host`, `make preflight` | host | capability report |
+| Create builder | `make bootstrap` | host, Lima | `osq-m1-builder` provisioned from `builder.list` |
+| Create key (once) | `make repo-key-init` | `osqs-k-*` signer | `out/secrets/` key and fingerprint |
+| Build repository | `make repo-build` | builder, `osqs-r-*` signer | `out/repository`, `-v1`, `-v2` |
+| Build image | `make build` | builder | `out/artifacts/<version>/` |
+| Boot | `make run`, `make desktop` | host | running guest |
+
+### 5.1 Repository
+
+`scripts/repo/build-guest.sh` runs in the builder and:
+
+1. For each agent, stages the vendor CLI after checking the pinned digests of
+   its archive (and, for Codex, of its Sigstore bundle, license, and notice),
+   then compiles that agent's runtime with the locked Debian `rustc` and
+   `cargo`, offline and in a cleared environment. The crate's unit tests must
+   pass before its binaries are built, and no build output lands under
+   `packages/`.
+2. Authenticates the Debian snapshot metadata against the lock and extracts
+   the AMD64 compatibility fixtures.
+3. Fetches the approved Debian mirror subset (`mirror.list`) from the locked
+   snapshot and verifies each `.deb`.
+4. Builds every package with `dpkg-deb` under a fixed `SOURCE_DATE_EPOCH`.
+5. Writes three repositories with suite `osq`, component `main`, and
+   architecture `arm64`: the live one, plus `v1` and `v2` upgrade fixtures.
+
+The builder never sees the private key. A fresh signer signs `InRelease` and
+`Release.gpg` for all three repositories and is deleted; the builder then
+verifies the six signatures with the public keyring, and the repository is
+published last.
+
+### 5.2 Image
+
+`scripts/image/build-guest.sh` runs as root in the builder:
+
+1. Confirms the builder identity and authenticates the snapshot again.
+2. Runs `mmdebstrap --variant=minbase` with the `image.top-level` packages
+   and without recommended packages.
+3. Installs the OS-Q packages with `dpkg` from the pool of the repository
+   built in 5.1: keyring, base, dev-tools, compat-fixtures, codex, and agy.
+   The keyring package is checked against its pinned digest first.
+4. Deletes every Debian APT source so that `osq.sources` is the only one.
+5. Creates the `developer` and `admin` accounts with locked passwords and
+   generates the `en_US.UTF-8` and `ko_KR.UTF-8` locales.
+6. Applies the systemd presets, enables `serial-getty@hvc0` and LightDM, and
+   sets `graphical.target` as the default.
+7. Downloads every installed upstream package again and matches its identity
+   and SHA-256 against the authenticated index.
+8. Writes `package-lock.txt` from the installed package database and copies
+   the kernel and initramfs out of the root filesystem.
+9. Builds a 3 GiB ext4 filesystem directly on the raw file (no partition
+   table) with a fixed label, UUID, hash seed, and timestamp, then runs
+   `fsck -fn` and compresses the image with `zstd`.
+10. Writes `artifact-manifest.json`, `provenance.json`, `build-report.json`,
+    the reproducibility input vector, and `SHA256SUMS`, and sets the raw image
+    to mode `0444`.
+
+The build records a digest over `config/`, `packages/`, `scripts/image/`,
+`scripts/repo/`, `scripts/signer/`, the package-lock script, and the signer
+template. Gates recompute that digest and reject an image built from other
+inputs.
+
+## 6. Trust chain
+
+```text
+config/versions.lock
+  -> Debian InRelease (pinned digest, gpgv with the Debian archive keyring)
+     -> Release -> Packages.xz (pinned digests) -> each .deb (SHA-256)
+  -> OS-Q repository key fingerprint and signing epoch
+     -> InRelease and Release.gpg of the OS-Q repository
+        -> guest APT, which trusts only
+           /usr/share/keyrings/osq-dev-archive-keyring.gpg
+           for the single source file:/run/osq/repo
+```
+
+The repository key is for development only. Its private half exists in
+`out/secrets/` (mode `0600`) and, during a signing operation, in the signer's
+`/run` tmpfs. See [security.md](security.md) and [signing.md](signing.md).
+
+## 7. Guest system
+
+### 7.1 Boot
+
+The runner boots the Debian kernel directly with `VZLinuxBootLoader`; there is
+no bootloader in the image. The manifest command line is
+`root=/dev/vda console=hvc0 fsck.mode=skip`. The runner appends
+`init=/usr/lib/systemd/systemd` when no `init=` is present, then:
+
+| Token | Added when | Effect |
+| --- | --- | --- |
+| `systemd.unit=multi-user.target` | no `--gui` | console boot without LightDM |
+| `osq.display_scale=N` | `--gui` | XFCE matches the host display scale |
+| `osq.tz=Area/City` | `--gui`, when the host zone identifier uses only `[A-Za-z0-9_+/-]` | desktop clock follows the host time zone |
+| `systemd.mount-extra=osq-project:/run/osq/project:virtiofs:ro,nosuid,nodev` | `--project-share` | read-only project directory |
+| `systemd.mount-extra=/dev/vdb:/home:ext4:nodev,nosuid,x-systemd.requires=osq-state.service` | `--state` | persistent `/home` |
+| `osq.rosetta=1` | `--rosetta` | activates the Rosetta one-shot service |
+
+A manifest that already contains a `systemd.unit=`, `systemd.mount-extra=`,
+`osq.display_scale=`, `osq.tz=`, or `osq.rosetta` token is rejected.
+
+### 7.2 Storage
+
+| Device | Content | Lifetime |
+| --- | --- | --- |
+| `/dev/vda` | root ext4, label `OSQ_ROOT`, 3 GiB | read-only base, or a full copy removed on every exit path |
+| `/dev/vdb` | ext4, label `OSQ_STATE`, 16 GiB sparse, mounted at `/home` | persists in `out/vm/state/<name>.raw`; a sidecar lock stops two runners sharing it |
+| `zram0` | compressed swap, `min(ram / 2, 4096)` MiB | per boot |
+
+`osq-state.service` formats a blank state disk once, seeds it from the
+image's `/home`, and writes the label last so an interrupted first boot is
+redone. It refuses a disk that carries another filesystem type or another
+label.
+
+### 7.3 Shares
+
+All shares are VirtioFS, and the guest mounts each one read-only.
+
+| Tag | Guest use | Purpose |
+| --- | --- | --- |
+| `osq-repo` | `/run/osq/repo` with `ro,nosuid,nodev,noexec` | the signed APT repository |
+| `osq-init` | mounted only by the `osq-init` one-shot | one SSH public key and a runner nonce |
+| `osq-project` | `/run/osq/project` | a host project directory |
+| `osq-rosetta` | Rosetta mount and binfmt registration | the host's already installed Rosetta runtime |
+
+### 7.4 Services
+
+`90-osq.preset` is an allowlist that ends in `disable *`. It enables
+`systemd-networkd`, `systemd-resolved`, `systemd-timesyncd`, `ssh`,
+`serial-getty@hvc0`, and the first four OS-Q units below.
+
+| Unit | Job |
+| --- | --- |
+| `run-osq-repo.mount` | mounts the repository share |
+| `osq-init.service` | installs the runner-supplied SSH key for `developer`, generates host keys, and acknowledges the nonce |
+| `osq-ready.service` | reports the guest address and readiness once `sshd` is listening |
+| `osq-rosetta.service` | runs only when the kernel command line contains `osq.rosetta=1` |
+| `osq-state.service` | prepares the state disk; not in the preset, pulled in only by the runner's `/home` mount |
+
+`ssh.service` starts only when an authorized key was provisioned. The user
+presets enable `osq-codexd.socket` and `osq-agyd.socket`; both daemons start
+on first connection.
+
+### 7.5 Accounts and privilege
+
+| Account | Used for | Authentication | Root surface |
+| --- | --- | --- | --- |
+| `developer` | SSH automation and gates | public key only; the only `AllowUsers` entry; the password is locked in the image and replaced by the non-matching marker `NP` when a key is provisioned | four exact `sudo` command lines (delayed poweroff and three compatibility helpers) |
+| `admin` | the desktop session | locked password; LightDM autologin | the two agent brokers, with no arguments and no caller environment |
+| `root` | services | no SSH login | n/a |
+
+`sudo` is `sudo-rs`. Because that package ships only binaries, `osq-base`
+provides `/etc/sudoers`, the `sudo` PAM service, and the `/usr/bin/sudo`
+link. Privileges come only from fragments in `/etc/sudoers.d`.
+
+### 7.6 Network and desktop
+
+Networking is `systemd-networkd` with DHCP over the runner's NAT device, plus
+`systemd-resolved` and `systemd-timesyncd`. DHCP release is disabled so that
+a reused address does not inherit a stale host ARP entry.
+
+The desktop is LightDM starting XFCE 4.20 on Xorg. The image carries
+`fcitx5` with Hangul input, Noto CJK fonts, Firefox ESR, PipeWire audio,
+`spice-vdagent` for the clipboard, and `gnome-keyring` for agent credentials.
+It also carries a native toolchain: GCC, binutils, `make`, `pkg-config`,
+Python 3, and Git.
+
+## 8. VM runner
+
+`vm-runner/` is a Swift package with a library (`OSQVMCore`), the `osq-vm`
+executable, and a self-test executable (`osq-vm-tests`). `make run` builds it,
+signs it ad hoc with the virtualization entitlement, and starts it.
+
+Before boot the runner validates the artifact manifest and the digest of
+every artifact it names. Defaults are two vCPUs and 768 MiB. With `--gui` and
+no explicit values, it takes half the host's active CPUs (2 to 8) and a
+quarter of host memory (2048 to 8192 MiB).
+
+| Device | Configuration |
+| --- | --- |
+| Platform, boot | generic platform, Linux boot loader |
+| Console | virtio console as `hvc0`, attached to the terminal or a log |
+| Disks | one or two virtio block devices |
+| Network | virtio network with NAT |
+| Other | entropy, memory balloon, VirtioFS shares |
+| `--gui` only | virtio GPU, USB keyboard, USB pointer, virtio sound output, Spice agent port |
+
+Main options: `--gui`, `--state NAME`, `--project-share PATH`,
+`--ssh-public-key PATH`, `--require-ssh`, `--rosetta`, `--cpus`,
+`--memory-mib`, `--disk-mode`, `--disk-name`, `--noninteractive`,
+`--stop-after-login`, `--timeout-seconds`, `--serial-log`, `--run-report`,
+`--metrics`, and `--preflight-only`. `make desktop` is
+`--gui --state default`, plus `--project-share` when `OSQ_PROJECT` is set.
+
+Any option that needs a writable root (`--ssh-public-key`, `--rosetta`,
+`--gui`) selects a uniquely named full copy of the base image. The copy and
+the init share are removed on normal exit, validation failure, VM error,
+timeout, and handled signals. The guest reports SSH provisioning and
+readiness as records on the serial console, which the runner parses and
+writes into the run report and metrics.
+
+## 9. Agent runtimes
+
+Two agents ship today, each as one Debian package with the same three-process
+design.
+
+```text
+client (same user)
+   |  JSON lines over $XDG_RUNTIME_DIR/osq-<agent>d.sock (mode 0600)
+   v
+osq-<agent>d  --- spawns --->  vendor CLI
+   |                           fixed argv, rebuilt environment, own session
+   |  <-- task result, optionally carrying one action --
+   |
+   |  approval by the client holding the GUI lease, or all-accept mode
+   v
+sudo -n /usr/lib/osq/osq-<agent>-broker      (one fixed sudoers rule)
+   |
+   v
+apt-get or systemctl with a fixed absolute argv; every decision is logged
+```
+
+### 9.1 Daemon
+
+The daemon is started by systemd user socket activation. It checks that the
+inherited socket is exactly its own path and that each peer has its own uid
+(`SO_PEERCRED`). Frames are newline-delimited JSON of at most 16 KiB; duplicate
+keys and trailing data are rejected.
+
+Methods: `client.hello`, `status.get`, `auth.status`, `auth.logout`,
+`mode.get`, `mode.set`, `task.start`, `task.cancel`, `action.approve`,
+`action.reject`, and `activity.list`.
+
+- One task runs at a time, with a 900 second limit. Cancelling or timing out
+  signals the backend's whole process group.
+- A task result is `{schema_version, text}` with at most one `action`.
+- An action needs approval from the client that holds the GUI lease. The
+  approval is bound to the SHA-256 of the action and expires after 30 seconds.
+  In `all-accept` mode the action is dispatched without a prompt. Losing the
+  lease holder resets the mode and rejects a waiting approval.
+- The same closed request reaches the broker in both modes.
+- The last 100 decisions are kept in
+  `~/.local/state/osq-<agent>/activity.jsonl`.
+- The daemon exits when the last client has gone and no task is running.
+
+### 9.2 Launcher
+
+`osq-<agent>-launch [--cwd ABSOLUTE_PATH]` runs one task with the prompt on
+standard input (at most 64 KiB). The working directory must resolve inside the
+caller's home. The environment is cleared and rebuilt from fixed values
+(`HOME`, `USER`, `LOGNAME`, `PATH`, `LANG`, `LC_ALL`); `XDG_RUNTIME_DIR` and
+`DBUS_SESSION_BUS_ADDRESS` pass through only in their canonical
+`/run/user/<uid>` form. The backend runs as a session leader with no inherited descriptors beyond the
+standard three, and its output (at most 4 MiB) is accepted only as a complete,
+clean event stream that ends in a valid task result. The daemon uses the same
+module; the standalone binary is what the Codex boundary gates exercise.
+
+### 9.3 Broker
+
+The broker runs as root and is reachable only by `admin` through `sudo -n`,
+with no arguments. It reads one JSON request of at most 16 KiB and maps it to
+one command:
+
+| Verb | Parameters | Command |
+| --- | --- | --- |
+| `package.install` | 1 to 16 unique package names | `apt-get install` restricted to `osq.sources`, authenticated only, `--no-remove --no-install-recommends` |
+| `package.upgrade` | none | the same `apt-get` with `upgrade` |
+| `service.start`, `service.stop`, `service.restart` | one `.service` unit | `systemctl <operation> -- <unit>` |
+| `power.reboot`, `power.poweroff` | none | `systemctl --no-block <operation>` |
+
+A service unit must appear in the root-owned allowlist (currently only
+`fstrim.service`) and must not contain a protected word such as `ssh`,
+`sudo`, `systemd`, `dbus`, `network`, or `osq`. Each request is logged through
+`logger` before and after it runs; a failed log write is a refusal.
+
+### 9.4 The two agents
+
+| | Codex | Antigravity |
+| --- | --- | --- |
+| Package | `osq-codex` | `osq-agy` |
+| Vendor CLI | `/usr/lib/osq/codex/codex` | `/usr/lib/osq/agy/agy` |
+| Interactive entry | `/usr/bin/codex` | `/usr/bin/agy`, `/usr/bin/agy-login`, desktop entry |
+| Backend mode | `codex exec --json` with approvals set to `never` and user configuration ignored | `agy` with `stream-json` input and output, `--sandbox`, and an optional validated `--model` |
+| Managed policy | `/etc/codex/config.toml`, `/etc/codex/requirements.toml` | `/etc/osq-agy/settings.json` |
+| Policy content | one permission profile limited to the workspace with networking off; credential stores, `sudo`, the broker, and the daemon socket are unreadable; web search, MCP, plugins, hooks, and browser or computer use are off | terminal sandbox on; access outside the workspace off; `sudo` and both brokers denied; credential paths unreadable; URLs, MCP, and unsandboxed commands denied |
+| Credentials | user keyring | stored by the CLI under `/home` |
+| Gates | unit tests, the G012 boundary probe, the G027 guest boundary gate | unit and contract tests, image content checks |
+
+### 9.5 Runtime crates
+
+`packages/osq-codex/runtime` and `packages/osq-agy/runtime` are separate Rust
+crates with no dependencies beyond the standard library. Unsafe code is denied
+crate-wide. It is allowed in the `sys` module, which wraps the few libc calls
+`std` does not expose, and at two marked call sites: adopting the activation
+socket and installing the pre-exec session hook. JSON parsing and SHA-256 are written in the crate. The
+release profile aborts on panic and strips symbols. Compiled output is never
+committed.
+
+## 10. Host UI
+
+`ui/` is a React 19, TypeScript, and Vite project that follows Feature-Sliced
+Design (`app -> pages -> widgets -> features -> entities -> shared`). It
+contains the web desktop preview and the developer console. It runs only on
+the host, is not copied into the image, and shows preview data. `DESIGN.md`
+is its source of truth, and `make ui-test` enforces the layer graph.
+
+## 11. Verification and evidence
+
+`make test` runs eleven ordered stages and writes
+`out/reports/test-summary.json`. The first failing stage is `FAIL` and every
+later one is `BLOCKED`. Each evidence file is bound by size and SHA-256, and
+the source tree is checked for drift after every stage. See
+[testing.md](testing.md).
+
+| Layer | Targets | Claim |
+| --- | --- | --- |
+| L0 | `test-static`, `ui-test` | contracts, unit tests, layer boundaries |
+| L1 | `test-builder` | pinned, isolated builder |
+| L2 | `test-repo`, `test-image` | signed APT lifecycle, reproducible image |
+| L3 | `test-vm`, `test-ssh` | runner contracts, real login and cleanup |
+| L4 | `test-compat` | Linux application compatibility |
+| L5 | `test-negative` | faults are refused |
+| L6 | `test-performance` | boot time, size, memory, clean shutdown |
+| L7 | `test-rehearsal` | full rebuild from a clean clone |
+
+Gates outside the ordered pipeline: `test-basics` (persistent `/home`, clean
+boot log, desktop login), `test-codex` (G027), and `test-codex-boundary`
+(G012).
+
+Performance budgets: the login prompt appears in under 15 seconds on each of
+the first three cold boots, the compressed image stays within 1 GB, and idle
+memory use stays within 512 MiB of the 768 MiB assigned.
+
+Gate identifiers named in the `Makefile` and the topic documents (other
+`G0xx` identifiers appear in evidence file names and the Codex tests):
+
+| ID | Subject |
+| --- | --- |
+| G001 | contracts and schemas |
+| G002 | host inputs and the builder |
+| G003 | packages and the signed repository |
+| G004 | image and reproducibility |
+| G005 | VM runner |
+| G006 | SSH provisioning |
+| G007 | application compatibility |
+| G008 | ordered pipeline and clean-clone rehearsal |
+| G012 | Codex sandbox boundary probe in the builder |
+| G027 | Codex boundary in a disposable guest |
+
+## 12. Known limits
+
+- The kernel and userspace are Debian's. OS-Q owns the packaging, the runner,
+  the agent runtimes, and the verification tooling.
+- The repository signing key is a development key.
+- No client for the agent daemons ships in the tree. `packages/README.md`
+  still describes a GTK assistant in `osq-codex`.
+- Antigravity has no guest boundary gate comparable to G012 and G027.
+- The two runtime crates share most of their code by duplication.
+- The guest can install only what the signed repository carries: the OS-Q
+  packages and the mirror subset in `mirror.top-level`.
+- VMware Fusion appears only as a pinned keyboard profile in `config/vmware/`.
+  There is no VMware build or boot path.
+- The web UI is not connected to the runner.

@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Google Antigravity CLI
+Source: https://antigravity.google/cli/install.sh
+
+Files: *
+Copyright: Google LLC
+License: Google Antigravity Terms of Service (https://antigravity.google/terms)
+ The pinned upstream CLI archive digest and download metadata are recorded in
+ upstream-provenance.json beside this file.

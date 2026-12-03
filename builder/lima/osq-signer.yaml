@@ -1,0 +1,27 @@
+# Rendered by scripts/signer/render-config.py; unresolved @...@ tokens are invalid.
+vmType: vz
+arch: aarch64
+cpus: 2
+# The signer only receives dists/ metadata into /run tmpfs (no package pools).
+memory: 4GiB
+disk: 12GiB
+images:
+  - location: "@BUILDER_IMAGE_PATH@"
+    arch: aarch64
+    digest: "sha256:@BUILDER_IMAGE_SHA256@"
+mounts: []
+containerd:
+  system: false
+  user: false
+provision: []
+propagateProxyEnv: false
+hostResolver:
+  enabled: false
+ssh:
+  loadDotSSHPubKeys: false
+  forwardAgent: false
+portForwards:
+  - guestIP: "0.0.0.0"
+    guestPortRange: [1, 65535]
+    proto: any
+    ignore: true

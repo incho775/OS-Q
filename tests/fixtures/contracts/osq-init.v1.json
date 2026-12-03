@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "tag": "osq-init",
+  "mount_path": "/run/osq/init",
+  "read_only": true,
+  "disposable_disk_required": true,
+  "files": {"authorized_keys": {"name": "authorized_keys", "mode": "0400"}, "nonce": {"name": "nonce", "mode": "0400"}}
+}

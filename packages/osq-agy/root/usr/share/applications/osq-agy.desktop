@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Antigravity (Gemini)
+Comment=Sign in with Google OAuth and use Gemini via Antigravity CLI
+Exec=/usr/bin/agy
+Icon=utilities-terminal
+Terminal=true
+Categories=Development;Utility;

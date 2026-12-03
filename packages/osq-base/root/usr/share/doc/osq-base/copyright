@@ -1,0 +1,5 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: OS-Q base policy
+Source: local://packages/osq-base
+License: MIT
+ This development package is distributed under the MIT license.

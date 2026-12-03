@@ -1,0 +1,7 @@
+# OS-Q ships sudo-rs, which provides no sudoers file of its own.
+# Privileges are granted only by the fragments in /etc/sudoers.d.
+Defaults env_reset
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Defaults use_pty
+root ALL=(ALL:ALL) ALL
+@includedir /etc/sudoers.d

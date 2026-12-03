@@ -1,0 +1,8 @@
+Package: osq-codex
+Version: @VERSION@
+Architecture: arm64
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: utils
+Priority: optional
+Depends: bubblewrap (= 0.11.0-2+deb13u1), gir1.2-gtk-3.0 (= 3.24.49-3), gnome-keyring (= 48.0-1), libc6 (= 2.41-12+deb13u3), libpam-gnome-keyring (= 48.0-1), xfce4-screenshooter (= 1.11.1-1)
+Description: Pinned Codex CLI and native OS-Q desktop assistant

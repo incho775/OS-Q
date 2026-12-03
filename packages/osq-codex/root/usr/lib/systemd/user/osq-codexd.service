@@ -1,0 +1,12 @@
+[Unit]
+Description=OS-Q Codex per-user daemon
+Requires=osq-codexd.socket
+After=osq-codexd.socket
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/osq/osq-codexd
+PrivateTmp=yes
+LockPersonality=yes
+KillMode=mixed
+TimeoutStopSec=2s

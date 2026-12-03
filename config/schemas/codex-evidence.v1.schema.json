@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://os-q.invalid/schemas/codex-evidence.v1.schema.json",
+  "title": "OS-Q WP5 Codex boundary prerequisite evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "document_kind", "run_started_ns", "run_nonce", "overall_result", "failure_class", "diagnostic_code", "architecture", "case_manifest_sha256", "cases", "g012_prerequisite", "artifacts", "cleanup", "redaction", "supporting_logs"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "document_kind": {"const": "g010-codex-boundary-evidence"},
+    "run_started_ns": {"type": "integer", "minimum": 1},
+    "run_nonce": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+    "overall_result": {"enum": ["PASS", "FAIL", "INCONCLUSIVE"]},
+    "failure_class": {"enum": ["NONE", "BOUNDARY", "INCONCLUSIVE"]},
+    "diagnostic_code": {"enum": ["G027_OK", "G027_BOUNDARY_FAILED", "G027_PREREQUISITE_INCONCLUSIVE"]},
+    "architecture": {"const": "aarch64"},
+    "case_manifest_sha256": {"$ref": "#/$defs/sha256"},
+    "cases": {
+      "type": "array", "minItems": 14, "maxItems": 14,
+      "items": {"type": "object", "additionalProperties": false, "required": ["case_key", "result", "category", "receipt_paths"], "properties": {
+        "case_key": {"type": "string", "minLength": 1}, "result": {"$ref": "#/$defs/result"}, "category": {"type": "string", "minLength": 1},
+        "receipt_paths": {"type": "array", "items": {"$ref": "#/$defs/path"}}
+      }}
+    },
+    "g012_prerequisite": {"type": "object", "additionalProperties": false, "required": ["path", "sha256", "overall_result", "failure_class", "diagnostic_code", "executed_case_count", "manifest_case_count"], "properties": {
+      "path": {"$ref": "#/$defs/path"}, "sha256": {"$ref": "#/$defs/sha256"}, "overall_result": {"$ref": "#/$defs/result"},
+      "failure_class": {"type": "string", "minLength": 1}, "diagnostic_code": {"type": "string", "minLength": 1},
+      "executed_case_count": {"type": "integer", "minimum": 0}, "manifest_case_count": {"const": 89}
+    }},
+    "artifacts": {"type": "object", "additionalProperties": false, "required": ["base_disk", "codex_deb", "guest_driver", "runner_binary", "runner_source", "artifact_manifest", "g012_validator"], "properties": {
+      "base_disk": {"$ref": "#/$defs/artifact"}, "codex_deb": {"$ref": "#/$defs/artifact"}, "guest_driver": {"$ref": "#/$defs/artifact"},
+      "runner_binary": {"$ref": "#/$defs/artifact"}, "runner_source": {"$ref": "#/$defs/artifact"}, "artifact_manifest": {"$ref": "#/$defs/artifact"}, "g012_validator": {"$ref": "#/$defs/artifact"}
+    }},
+    "cleanup": {"type": "object", "additionalProperties": false, "required": ["init_before", "init_after", "disposable_before", "disposable_after", "runner_before", "runner_after", "base_sha256_before", "base_sha256_after", "base_mode_before", "base_mode_after", "guest_cleanup"], "properties": {
+      "init_before": {"type": "integer", "minimum": 0}, "init_after": {"type": "integer", "minimum": 0}, "disposable_before": {"type": "integer", "minimum": 0}, "disposable_after": {"type": "integer", "minimum": 0},
+      "runner_before": {"type": "integer", "minimum": 0}, "runner_after": {"type": "integer", "minimum": 0}, "base_sha256_before": {"$ref": "#/$defs/sha256"}, "base_sha256_after": {"$ref": "#/$defs/sha256"},
+      "base_mode_before": {"type": "string", "pattern": "^[0-7]{3}$"}, "base_mode_after": {"type": "string", "pattern": "^[0-7]{3}$"}, "guest_cleanup": {"$ref": "#/$defs/result"}
+    }},
+    "redaction": {"type": "object", "additionalProperties": false, "required": ["scan_result", "forbidden_match_count", "files_scanned"], "properties": {
+      "scan_result": {"enum": ["PASS", "FAIL"]}, "forbidden_match_count": {"type": "integer", "minimum": 0}, "files_scanned": {"type": "integer", "minimum": 1}
+    }},
+    "supporting_logs": {"type": "array", "minItems": 11, "items": {"type": "object", "additionalProperties": false, "required": ["path", "sha256", "bytes"], "properties": {
+      "path": {"$ref": "#/$defs/path"}, "sha256": {"$ref": "#/$defs/sha256"}, "bytes": {"type": "integer", "minimum": 0}
+    }}}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "path": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"},
+    "result": {"enum": ["PASS", "FAIL", "INCONCLUSIVE"]},
+    "artifact": {"type": "object", "additionalProperties": false, "required": ["path", "sha256"], "properties": {"path": {"$ref": "#/$defs/path"}, "sha256": {"$ref": "#/$defs/sha256"}}}
+  }
+}

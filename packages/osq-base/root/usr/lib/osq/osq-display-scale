@@ -1,0 +1,31 @@
+#!/bin/sh
+# Match the XFCE session to the host display scale that the runner passes on the
+# kernel command line (osq.display_scale=N): the VM view hands the guest native
+# pixels, so without this a Retina window draws the desktop at half size.
+set -u
+# Homes seeded by earlier images carry a generated panel stylesheet and purpose-named
+# workspaces; move them to the current defaults. Anything the user wrote is left alone.
+css=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/gtk.css
+if head -1 "$css" 2>/dev/null | grep -q '^/\* OS-Q panel:'; then rm -f "$css"; fi
+# Defaults added since the home was seeded (panel stylesheet, input method profile).
+cp -rn /etc/skel/.config/. "${XDG_CONFIG_HOME:-$HOME/.config}/" 2>/dev/null || true
+if xfconf-query -c xfwm4 -p /general/workspace_names 2>/dev/null | grep -qx Development; then
+  xfconf-query -c xfwm4 -p /general/workspace_names -r
+  xfconf-query -c xfwm4 -p /general/workspace_count -r
+fi
+# A panel layout saved before the window buttons existed leaves minimised windows unreachable.
+if ! xfconf-query -c xfce4-panel -lv 2>/dev/null | grep -q ' tasklist$'; then
+  xfconf-query -c xfce4-panel -p / -rR
+  xfce4-panel -r
+fi
+scale=$(sed -n 's/.*osq\.display_scale=\([1-4]\).*/\1/p' /proc/cmdline)
+[ -n "$scale" ] || exit 0
+if [ "$scale" -ge 2 ]; then theme=Default-xhdpi; cursor=48; else theme=Default; cursor=24; fi
+xfconf-query -c xsettings -p /Gdk/WindowScalingFactor -n -t int -s "$scale"
+# Leave a window theme or cursor size the user picked alone.
+case $(xfconf-query -c xfwm4 -p /general/theme 2>/dev/null || echo Default) in
+  Default|Default-hdpi|Default-xhdpi) xfconf-query -c xfwm4 -p /general/theme -n -t string -s "$theme" ;;
+esac
+case $(xfconf-query -c xsettings -p /Gtk/CursorThemeSize 2>/dev/null || echo 24) in
+  24|48) xfconf-query -c xsettings -p /Gtk/CursorThemeSize -n -t int -s "$cursor" ;;
+esac

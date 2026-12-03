@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OS-Q display scale
+Comment=Match the desktop scale to the host display
+Exec=/usr/lib/osq/osq-display-scale
+OnlyShowIn=XFCE;
+NoDisplay=true

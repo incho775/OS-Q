@@ -1,0 +1,15 @@
+apt-utils
+cargo
+curl
+debootstrap
+dpkg-dev
+e2fsprogs
+gnupg
+gpgv
+jq
+make
+mmdebstrap
+patch
+rustc
+util-linux
+zstd

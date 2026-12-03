@@ -1,0 +1,2 @@
+export { PRODUCT } from "./product";
+

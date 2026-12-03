@@ -1,0 +1,10 @@
+[Unit]
+Description=OS-Q AGY per-user activation socket
+
+[Socket]
+ListenStream=%t/osq-agyd.sock
+SocketMode=0600
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

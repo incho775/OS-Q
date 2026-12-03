@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://os-q.local/schemas/compatibility-evidence.v1.schema.json",
+  "title": "OS-Q G007 compatibility evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "overall_result",
+    "environment",
+    "base_disk",
+    "artifact_integrity",
+    "tests",
+    "supporting_logs",
+    "rosetta",
+    "cleanup",
+    "security",
+    "fsd"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "overall_result": {"enum": ["PASS", "FAIL"]},
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host_architecture",
+        "host_os",
+        "host_os_version",
+        "host_os_build",
+        "guest_product",
+        "guest_version",
+        "guest_architecture",
+        "artifact_manifest_path",
+        "artifact_manifest_sha256",
+        "repository_inrelease_path",
+        "repository_inrelease_sha256"
+      ],
+      "properties": {
+        "host_architecture": {"const": "arm64"},
+        "host_os": {"const": "macOS"},
+        "host_os_version": {"type": "string", "minLength": 1},
+        "host_os_build": {"type": "string", "minLength": 1},
+        "guest_product": {"const": "OS-Q"},
+        "guest_version": {"const": "0.1.0-dev"},
+        "guest_architecture": {"const": "aarch64"},
+        "artifact_manifest_path": {"const": "out/artifacts/0.1.0-dev/artifact-manifest.json"},
+        "artifact_manifest_sha256": {"$ref": "#/$defs/sha256"},
+        "repository_inrelease_path": {"const": "out/repository/dists/osq/InRelease"},
+        "repository_inrelease_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "base_disk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "mode", "sha256_before", "sha256_after"],
+      "properties": {
+        "path": {"const": "out/artifacts/0.1.0-dev/osq-0.1.0-dev-arm64.raw"},
+        "mode": {"const": "0444"},
+        "sha256_before": {"$ref": "#/$defs/sha256"},
+        "sha256_after": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "artifact_integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current_build_input_set_sha256",
+        "manifest_build_input_set_sha256",
+        "manifest_base_bytes",
+        "manifest_base_sha256",
+        "result"
+      ],
+      "properties": {
+        "current_build_input_set_sha256": {"$ref": "#/$defs/sha256"},
+        "manifest_build_input_set_sha256": {"$ref": "#/$defs/sha256"},
+        "manifest_base_bytes": {"type": "integer", "minimum": 1},
+        "manifest_base_sha256": {"$ref": "#/$defs/sha256"},
+        "result": {"const": "PASS"}
+      }
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "prefixItems": [
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "CP-001"}}}]},
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "CP-002"}}}]},
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "CP-003"}}}]},
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "CP-004"}}}]},
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "CP-005"}}}]},
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "CP-006"}}}]},
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "CP-007"}}}]},
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "CP-008"}}}]},
+        {"allOf": [{"$ref": "#/$defs/optionalRecord"}, {"properties": {"id": {"const": "CP-009"}}}]},
+        {"allOf": [{"$ref": "#/$defs/mandatoryRecord"}, {"properties": {"id": {"const": "NG-008"}}}]}
+      ]
+    },
+    "supporting_logs": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "prefixItems": [
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "native"}, "path": {"const": "out/logs/g007-compatibility-native.log"}}}]},
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "rosetta"}, "path": {"const": "out/logs/g007-compatibility-rosetta.log"}}}]},
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "ng008"}, "path": {"const": "out/logs/g007-compatibility-ng008.log"}}}]},
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "build_integrity"}, "path": {"const": "out/logs/g007-build-input-integrity.log"}}}]},
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "install_api"}, "path": {"const": "out/logs/g007-rosetta-install-api.log"}}}]},
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "ui_test"}, "path": {"const": "out/logs/g007-ui-test.log"}}}]},
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "fsd"}, "path": {"const": "out/logs/g007-fsd-isolation.log"}}}]},
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "secret_scan"}, "path": {"const": "out/logs/g007-secret-scan.log"}}}]},
+        {"allOf": [{"$ref": "#/$defs/supportingLog"}, {"properties": {"kind": {"const": "cleanup"}, "path": {"const": "out/logs/g007-cleanup.log"}}}]}
+      ]
+    },
+    "rosetta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requested",
+        "installation_policy",
+        "host_availability",
+        "guest_activation",
+        "static_result",
+        "dynamic_result"
+      ],
+      "properties": {
+        "requested": {"const": true},
+        "installation_policy": {"const": "never"},
+        "host_availability": {"enum": ["installed", "notInstalled", "notSupported", "unknown"]},
+        "guest_activation": {"enum": ["ready", "notAttempted", "incomplete"]},
+        "static_result": {"enum": ["PASS", "FAIL", "SKIP"]},
+        "dynamic_result": {"enum": ["PASS", "FAIL", "SKIP"]}
+      }
+    },
+    "cleanup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "init_share_residue",
+        "disposable_disk_residue",
+        "runner_process_residue",
+        "guest_https_process_residue",
+        "guest_compat_temp_residue"
+      ],
+      "properties": {
+        "init_share_residue": {"const": 0},
+        "disposable_disk_residue": {"const": 0},
+        "runner_process_residue": {"const": 0},
+        "guest_https_process_residue": {"const": 0},
+        "guest_compat_temp_residue": {"const": 0}
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "committed_secret_findings",
+        "runtime_secret_findings",
+        "committed_secret_scan",
+        "runtime_secret_scan",
+        "rosetta_install_api_findings",
+        "rosetta_installation_attempted"
+      ],
+      "properties": {
+        "committed_secret_findings": {"const": 0},
+        "runtime_secret_findings": {"const": 0},
+        "committed_secret_scan": {"const": "PASS"},
+        "runtime_secret_scan": {"const": "PASS"},
+        "rosetta_install_api_findings": {"const": 0},
+        "rosetta_installation_attempted": {"const": false}
+      }
+    },
+    "fsd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["non_ui_ui_dependency_count", "ui_test"],
+      "properties": {
+        "non_ui_ui_dependency_count": {"const": 0},
+        "ui_test": {"const": "PASS"}
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "evidencePath": {"type": "string", "pattern": "^out/[^\\n]+$"},
+    "supportingLog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "sha256"],
+      "properties": {
+        "kind": {"type": "string", "minLength": 1},
+        "path": {"$ref": "#/$defs/evidencePath"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "recordProperties": {
+      "id": {"type": "string", "pattern": "^(CP|NG)-[0-9]{3}$"},
+      "clock_domain": {"enum": ["guest_boot_monotonic", "host_monotonic"]},
+      "started_monotonic_ns": {"type": "integer", "minimum": 0},
+      "ended_monotonic_ns": {"type": "integer", "minimum": 0},
+      "command": {"type": "string", "minLength": 1},
+      "exit_status": {"type": "integer", "minimum": 0, "maximum": 255},
+      "result": {"enum": ["PASS", "FAIL", "SKIP"]},
+      "skip_reason_code": {"$ref": "#/$defs/skipReason"},
+      "evidence_paths": {
+        "type": "array",
+        "minItems": 1,
+        "items": {"$ref": "#/$defs/evidencePath"}
+      },
+      "observations": {"type": "object"}
+    },
+    "mandatoryRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "clock_domain",
+        "started_monotonic_ns",
+        "ended_monotonic_ns",
+        "command",
+        "exit_status",
+        "result",
+        "evidence_paths",
+        "observations"
+      ],
+      "properties": {
+        "id": {"type": "string"},
+        "clock_domain": {"enum": ["guest_boot_monotonic", "host_monotonic"]},
+        "started_monotonic_ns": {"type": "integer", "minimum": 0},
+        "ended_monotonic_ns": {"type": "integer", "minimum": 0},
+        "command": {"type": "string", "minLength": 1},
+        "exit_status": {"type": "integer", "minimum": 0, "maximum": 255},
+        "result": {"enum": ["PASS", "FAIL"]},
+        "evidence_paths": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidencePath"}},
+        "observations": {"type": "object"}
+      }
+    },
+    "optionalRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "clock_domain",
+        "started_monotonic_ns",
+        "ended_monotonic_ns",
+        "command",
+        "exit_status",
+        "result",
+        "evidence_paths",
+        "observations"
+      ],
+      "properties": {
+        "id": {"const": "CP-009"},
+        "clock_domain": {"enum": ["guest_boot_monotonic", "host_monotonic"]},
+        "started_monotonic_ns": {"type": "integer", "minimum": 0},
+        "ended_monotonic_ns": {"type": "integer", "minimum": 0},
+        "command": {"type": "string", "minLength": 1},
+        "exit_status": {"type": "integer", "minimum": 0, "maximum": 255},
+        "result": {"enum": ["PASS", "FAIL", "SKIP"]},
+        "skip_reason_code": {"$ref": "#/$defs/skipReason"},
+        "evidence_paths": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidencePath"}},
+        "observations": {"type": "object"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"result": {"const": "SKIP"}}},
+          "then": {"required": ["skip_reason_code"], "properties": {"exit_status": {"minimum": 1}}}
+        },
+        {
+          "if": {
+            "required": ["skip_reason_code"],
+            "properties": {"skip_reason_code": {"enum": ["HOST_NOT_SUPPORTED", "HOST_NOT_INSTALLED", "HOST_AVAILABILITY_UNKNOWN"]}}
+          },
+          "then": {"properties": {"exit_status": {"const": 78}}}
+        },
+        {
+          "if": {
+            "required": ["skip_reason_code"],
+            "properties": {"skip_reason_code": {"const": "GUEST_ACTIVATION_INCOMPLETE"}}
+          },
+          "then": {"properties": {"exit_status": {"const": 77}}}
+        }
+      ]
+    },
+    "skipReason": {
+      "enum": [
+        "HOST_NOT_SUPPORTED",
+        "HOST_NOT_INSTALLED",
+        "HOST_AVAILABILITY_UNKNOWN",
+        "GUEST_ACTIVATION_INCOMPLETE"
+      ]
+    }
+  }
+}

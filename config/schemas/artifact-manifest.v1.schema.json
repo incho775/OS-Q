@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://os-q.local/schemas/artifact-manifest.v1.schema.json",
+  "title": "OS-Q artifact manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "product", "version", "architecture", "artifacts", "kernel_command_line", "repository_share", "base_disk_policy", "build_input_set_sha256"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "product": {"const": "OS-Q"},
+    "version": {"type": "string", "minLength": 1},
+    "architecture": {"const": "arm64"},
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kernel", "initramfs", "base_disk"],
+      "properties": {
+        "kernel": {"$ref": "#/$defs/artifact"},
+        "initramfs": {"$ref": "#/$defs/artifact"},
+        "base_disk": {"$ref": "#/$defs/artifact"}
+      }
+    },
+    "kernel_command_line": {"type": "string", "minLength": 1},
+    "repository_share": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tag", "mount_path", "apt_source", "read_only"],
+      "properties": {
+        "tag": {"const": "osq-repo"},
+        "mount_path": {"const": "/run/osq/repo"},
+        "apt_source": {"const": "file:/run/osq/repo"},
+        "read_only": {"const": true}
+      }
+    },
+    "base_disk_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finalized_mode", "stateful_boot_mode"],
+      "properties": {
+        "finalized_mode": {"const": "read-only"},
+        "stateful_boot_mode": {"const": "named-disposable-full-copy"}
+      }
+    },
+    "build_input_set_sha256": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "bytes", "sha256"],
+      "properties": {
+        "path": {"type": "string", "pattern": "^out/artifacts/[^/]+/[^/]+$"},
+        "bytes": {"type": "integer", "minimum": 1},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    }
+  }
+}
+

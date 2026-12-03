@@ -1,0 +1,10 @@
+Package: osq-base
+Version: @VERSION@
+Architecture: all
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: admin
+Priority: optional
+Depends: sudo-rs (= 0.2.5-5+deb13u1)
+Conflicts: sudo
+Replaces: sudo
+Description: OS-Q base repository transport and identity policy

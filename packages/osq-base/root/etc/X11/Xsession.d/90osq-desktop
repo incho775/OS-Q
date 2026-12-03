@@ -1,0 +1,15 @@
+# Firefox only reads XInput2 smooth-scroll events (trackpad, high-resolution
+# wheel) when asked to; without this it ignores them under X11.
+export MOZ_USE_XINPUT2=1
+# Korean input through fcitx5 (Shift+Space, Hangul key or Ctrl+Space toggles).
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx
+# Show desktop times in the host's zone, passed by the runner as osq.tz=Area/City.
+osq_tz=$(sed -n 's|.*osq\.tz=\([A-Za-z0-9_+/-]*\).*|\1|p' /proc/cmdline)
+if [ -n "$osq_tz" ] && [ -f "/usr/share/zoneinfo/$osq_tz" ]; then export TZ=$osq_tz; fi
+unset osq_tz
+# The image build pins every font directory to one timestamp, so a font cache
+# kept in /home from an older image still looks current and hides newly added
+# fonts. Rebuild it at each login.
+rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/fontconfig"

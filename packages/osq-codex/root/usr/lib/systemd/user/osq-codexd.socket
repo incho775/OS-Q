@@ -1,0 +1,10 @@
+[Unit]
+Description=OS-Q Codex per-user activation socket
+
+[Socket]
+ListenStream=%t/osq-codexd.sock
+SocketMode=0600
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

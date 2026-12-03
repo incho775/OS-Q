@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "document_kind": "runner",
+  "artifact_manifest_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "runner_build_id": "fixture-release-build",
+  "runs": [{"run_id": "fixture-1", "login_prompt_ms": 4200, "osq_ready_ms": 6800, "assigned_memory_mib": 768, "balloon_device_count": 1}]
+}

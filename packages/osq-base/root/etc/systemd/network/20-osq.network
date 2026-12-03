@@ -1,0 +1,12 @@
+[Match]
+Name=en* eth*
+
+[Network]
+DHCP=yes
+IPv6AcceptRA=yes
+
+[DHCPv4]
+# Keep the lease until it expires. A released address goes straight to the next
+# VM while the host's ARP cache still maps it to the previous VM's random MAC,
+# so connections to the new guest time out.
+SendRelease=no

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Charcoal terminal with an amber cursor, from ui/src/app/styles/desktop-tokens.css. -->
+<channel name="xfce4-terminal" version="1.0">
+  <property name="color-background" type="string" value="#111a23"/>
+  <property name="color-foreground" type="string" value="#e8edf1"/>
+  <property name="color-cursor-use-default" type="bool" value="false"/>
+  <property name="color-cursor" type="string" value="#f8b550"/>
+  <property name="misc-menubar-default" type="bool" value="false"/>
+  <property name="scrolling-bar" type="string" value="TERMINAL_SCROLLBAR_NONE"/>
+</channel>

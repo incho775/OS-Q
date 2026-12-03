@@ -1,0 +1,4 @@
+developer ALL=(root) NOPASSWD: /usr/bin/systemd-run --quiet --collect --no-block --unit\=osq-poweroff --on-active\=1s --timer-property\=AccuracySec\=100ms /usr/bin/systemctl --no-block poweroff
+developer ALL=(root) NOPASSWD: /usr/lib/osq/osq-compat-root cp-001
+developer ALL=(root) NOPASSWD: /usr/lib/osq/osq-compat-root cp-007
+developer ALL=(root) NOPASSWD: /usr/lib/osq/osq-compat-root cp-008

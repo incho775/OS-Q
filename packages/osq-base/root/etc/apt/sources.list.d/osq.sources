@@ -1,0 +1,6 @@
+Types: deb
+URIs: file:/run/osq/repo
+Suites: osq
+Components: main
+Architectures: arm64
+Signed-By: /usr/share/keyrings/osq-dev-archive-keyring.gpg

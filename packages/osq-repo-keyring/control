@@ -1,0 +1,7 @@
+Package: osq-repo-keyring
+Version: @VERSION@
+Architecture: all
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: admin
+Priority: optional
+Description: OS-Q development archive public key

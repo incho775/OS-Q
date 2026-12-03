@@ -1,0 +1,7 @@
+Package: osq-upgrade-fixture
+Version: @VERSION@
+Architecture: arm64
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: utils
+Priority: optional
+Description: Deterministic OS-Q signed upgrade lifecycle fixture

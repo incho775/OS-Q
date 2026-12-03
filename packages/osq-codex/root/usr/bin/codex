@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/lib/osq/codex/codex --config 'cli_auth_credentials_store="keyring"' "$@"

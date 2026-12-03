@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://os-q.local/schemas/test-summary.v1.schema.json",
+  "title": "OS-Q milestone test summary v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "document_kind",
+    "generated_at_utc",
+    "overall_result",
+    "environment",
+    "source_tree",
+    "bindings",
+    "stages",
+    "evidence",
+    "tests",
+    "acceptance_criteria"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "document_kind": {"const": "milestone-test-summary"},
+    "generated_at_utc": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "overall_result": {"enum": ["PASS", "FAIL"]},
+    "environment": {"$ref": "#/$defs/environment"},
+    "source_tree": {"$ref": "#/$defs/source_tree"},
+    "bindings": {"$ref": "#/$defs/bindings"},
+    "stages": {"type": "array", "minItems": 11, "maxItems": 11, "items": {"$ref": "#/$defs/stage"}},
+    "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
+    "tests": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/test"}},
+    "acceptance_criteria": {"type": "array", "minItems": 21, "maxItems": 21, "items": {"$ref": "#/$defs/acceptance"}}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "relative_path": {"type": "string", "pattern": "^out/[^\\n]+$"},
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["product", "version", "architecture", "host_architecture", "host_os", "host_os_version", "host_os_build"],
+      "properties": {
+        "product": {"const": "OS-Q"},
+        "version": {"const": "0.1.0-dev"},
+        "architecture": {"const": "arm64"},
+        "host_architecture": {"const": "arm64"},
+        "host_os": {"const": "macOS"},
+        "host_os_version": {"type": "string", "minLength": 1},
+        "host_os_build": {"type": "string", "minLength": 1}
+      }
+    },
+    "file_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "bytes"],
+      "properties": {
+        "path": {"$ref": "#/$defs/relative_path"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "bytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "source_tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest", "source_tree_sha256", "file_count", "workspace_head_state", "verification"],
+      "properties": {
+        "manifest": {"$ref": "#/$defs/file_binding"},
+        "source_tree_sha256": {"$ref": "#/$defs/sha256"},
+        "file_count": {"type": "integer", "minimum": 1},
+        "workspace_head_state": {"enum": ["normal-commit", "seeded-from-explicit-manifest"]},
+        "verification": {
+          "oneOf": [
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["result", "current_source_tree_sha256", "current_file_count"],
+              "properties": {
+                "result": {"const": "MATCHED"},
+                "current_source_tree_sha256": {"$ref": "#/$defs/sha256"},
+                "current_file_count": {"type": "integer", "minimum": 1}
+              }
+            },
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["result", "current_source_tree_sha256", "current_file_count", "error"],
+              "properties": {
+                "result": {"const": "DRIFTED"},
+                "current_source_tree_sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+                "current_file_count": {"oneOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]},
+                "error": {"type": "string", "minLength": 1}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact_manifest", "base_disk", "runner"],
+      "properties": {
+        "artifact_manifest": {
+          "oneOf": [
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["status", "path", "sha256", "bytes"],
+              "properties": {"status": {"const": "PRODUCED"}, "path": {"$ref": "#/$defs/relative_path"}, "sha256": {"$ref": "#/$defs/sha256"}, "bytes": {"type": "integer", "minimum": 1}}
+            },
+            {"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"const": "NOT_PRODUCED"}}}
+          ]
+        },
+        "base_disk": {
+          "oneOf": [
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["status", "path", "sha256", "bytes", "mode"],
+              "properties": {"status": {"const": "PRODUCED"}, "path": {"$ref": "#/$defs/relative_path"}, "sha256": {"$ref": "#/$defs/sha256"}, "bytes": {"type": "integer", "minimum": 1}, "mode": {"const": "0444"}}
+            },
+            {"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"const": "NOT_PRODUCED"}}}
+          ]
+        },
+        "runner": {
+          "oneOf": [
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["status", "path", "sha256", "bytes", "build_id"],
+              "properties": {"status": {"const": "PRODUCED"}, "path": {"$ref": "#/$defs/relative_path"}, "sha256": {"$ref": "#/$defs/sha256"}, "bytes": {"type": "integer", "minimum": 1}, "build_id": {"const": "osq-vm-swift-2"}}
+            },
+            {"type": "object", "additionalProperties": false, "required": ["status"], "properties": {"status": {"const": "NOT_PRODUCED"}}}
+          ]
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "layer", "command", "started_monotonic_ns", "ended_monotonic_ns", "exit_status", "result", "evidence_ids"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^STAGE-[a-z0-9-]+$"},
+        "layer": {"type": "string", "pattern": "^L[0-7]$"},
+        "command": {"type": "string", "minLength": 1},
+        "started_monotonic_ns": {"type": "integer", "minimum": 0},
+        "ended_monotonic_ns": {"type": "integer", "minimum": 0},
+        "exit_status": {"type": "integer", "minimum": 0, "maximum": 255},
+        "result": {"enum": ["PASS", "FAIL", "BLOCKED"]},
+        "blocked_by": {"type": "string", "pattern": "^STAGE-[a-z0-9-]+$"},
+        "evidence_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^EV-[A-Z0-9-]+$"}}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "path", "sha256", "bytes"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^EV-[A-Z0-9-]+$"},
+        "kind": {"enum": ["report", "log", "serial", "run-report", "source-manifest", "artifact", "receipt", "transcript"]},
+        "path": {"$ref": "#/$defs/relative_path"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "bytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "mandatory", "result", "verification_level", "evidence_ids"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^(BS|IM|RP|VM|CP|NG|PF|ST|UT-SH|UT-VM|CT|DOC)-[0-9]{3}$"},
+        "mandatory": {"type": "boolean"},
+        "result": {"enum": ["PASS", "FAIL", "SKIP", "BLOCKED"]},
+        "verification_level": {"enum": ["static", "unit", "integration", "actual", "policy-static", "rehearsal", "composite"]},
+        "skip_reason": {"type": "string", "minLength": 1},
+        "blocked_by": {"type": "string", "pattern": "^STAGE-[a-z0-9-]+$"},
+        "evidence_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^EV-[A-Z0-9-]+$"}}
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "result", "test_ids", "evidence_ids"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^AC([1-9]|1[0-9]|2[01])$"},
+        "result": {"enum": ["PASS", "FAIL", "BLOCKED"]},
+        "test_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^(BS|IM|RP|VM|CP|NG|PF|ST|UT-SH|UT-VM|CT|DOC)-[0-9]{3}$"}},
+        "evidence_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^EV-[A-Z0-9-]+$"}}
+      }
+    }
+  }
+}

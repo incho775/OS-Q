@@ -1,0 +1,7 @@
+Package: osq-dependency-b
+Version: 1.0.0-1
+Architecture: all
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: utils
+Priority: optional
+Description: Second deterministic dependency fixture

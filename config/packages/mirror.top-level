@@ -1,0 +1,9 @@
+# Approved Debian packages mirrored into the signed OS-Q repository.
+# The complete closure is pinned in mirror.list (make mirror-package-lock).
+git
+jq
+less
+nano
+rsync
+unzip
+zip

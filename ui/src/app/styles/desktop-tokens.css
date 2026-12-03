@@ -1,0 +1,23 @@
+/* Sampled from the Window Sets concept in docs/design-concepts/05-desktop-interactions. */
+.desktop {
+  --desk-panel: #081521;
+  --desk-bg: #041c25;
+  --desk-paper: #fcfbfb;
+  --desk-chrome: #ebecee;
+  --desk-ink: #11191e;
+  --desk-terminal: #111a23;
+  --desk-selected: #d5edef;
+  --desk-focus: #b2eff4;
+  --desk-amber: #f8b550;
+  --desk-blue: #57aae5;
+  --desk-muted: #555e66;
+  --desk-line: #d5d7db;
+  --desk-wallpaper: url("../assets/desktop-twill.webp");
+}
+.desktop-return {
+  display: block;
+  width: fit-content;
+  margin: 12px 16px 0;
+  font-weight: 600;
+  color: var(--color-river);
+}

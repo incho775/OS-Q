@@ -1,0 +1,12 @@
+[Unit]
+Description=OS-Q AGY per-user daemon
+Requires=osq-agyd.socket
+After=osq-agyd.socket
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/osq/osq-agyd
+PrivateTmp=yes
+LockPersonality=yes
+KillMode=mixed
+TimeoutStopSec=2s

@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "document_kind": "milestone-test-summary",
+  "generated_at_utc": "2026-07-21T00:00:00Z",
+  "overall_result": "FAIL",
+  "environment": {
+    "product": "OS-Q",
+    "version": "0.1.0-dev",
+    "architecture": "arm64",
+    "host_architecture": "arm64",
+    "host_os": "macOS",
+    "host_os_version": "26.5.2",
+    "host_os_build": "fixture"
+  },
+  "source_tree": {
+    "manifest": {"path": "out/reports/g008-source-tree.json", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": 1},
+    "source_tree_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "file_count": 1,
+    "workspace_head_state": "seeded-from-explicit-manifest",
+    "verification": {"result": "MATCHED", "current_source_tree_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "current_file_count": 1}
+  },
+  "bindings": {
+    "artifact_manifest": {"status": "NOT_PRODUCED"},
+    "base_disk": {"status": "NOT_PRODUCED"},
+    "runner": {"status": "NOT_PRODUCED"}
+  },
+  "stages": [
+    {"id": "STAGE-static", "layer": "L0", "command": "make test-static", "started_monotonic_ns": 1, "ended_monotonic_ns": 2, "exit_status": 1, "result": "FAIL", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-ui", "layer": "L0", "command": "make ui-test", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-builder", "layer": "L1", "command": "make test-builder", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-repo", "layer": "L2", "command": "make test-repo", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-image", "layer": "L2", "command": "make test-image", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-vm", "layer": "L3", "command": "make test-vm", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-ssh", "layer": "L3", "command": "make test-ssh", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-compat", "layer": "L4", "command": "make test-compat", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-negative", "layer": "L5", "command": "make test-negative", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-performance", "layer": "L6", "command": "make test-performance", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]},
+    {"id": "STAGE-rehearsal", "layer": "L7", "command": "make test-rehearsal", "started_monotonic_ns": 2, "ended_monotonic_ns": 2, "exit_status": 125, "result": "BLOCKED", "blocked_by": "STAGE-static", "evidence_ids": ["EV-FAILURE"]}
+  ],
+  "evidence": [
+    {"id": "EV-FAILURE", "kind": "log", "path": "out/logs/g008-stage-test-static.log", "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "bytes": 1}
+  ],
+  "tests": [
+    {"id": "ST-001", "mandatory": true, "result": "FAIL", "verification_level": "static", "evidence_ids": ["EV-FAILURE"]}
+  ],
+  "acceptance_criteria": [
+    {"id": "AC1", "result": "BLOCKED", "test_ids": ["BS-001", "BS-002", "BS-003", "BS-004", "BS-005", "BS-006"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC2", "result": "BLOCKED", "test_ids": ["IM-001", "IM-002", "IM-003", "IM-004"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC3", "result": "BLOCKED", "test_ids": ["RP-001", "RP-002", "RP-005"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC4", "result": "BLOCKED", "test_ids": ["RP-003", "NG-001"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC5", "result": "BLOCKED", "test_ids": ["BS-007", "IM-005", "IM-007", "NG-005"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC6", "result": "BLOCKED", "test_ids": ["VM-002", "VM-011"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC7", "result": "BLOCKED", "test_ids": ["VM-003", "VM-011", "PF-001"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC8", "result": "BLOCKED", "test_ids": ["VM-005", "VM-006", "VM-012", "NG-010", "NG-011", "NG-012"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC9", "result": "BLOCKED", "test_ids": ["VM-004"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC10", "result": "BLOCKED", "test_ids": ["VM-009", "NG-010", "NG-011", "NG-012"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC11", "result": "BLOCKED", "test_ids": ["IM-006", "PF-002"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC12", "result": "BLOCKED", "test_ids": ["PF-003"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC13", "result": "BLOCKED", "test_ids": ["VM-010", "PF-001", "PF-002", "PF-003"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC14", "result": "BLOCKED", "test_ids": ["RP-006", "CP-001"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC15", "result": "BLOCKED", "test_ids": ["CP-002", "CP-003", "CP-004", "CP-005", "CP-006"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC16", "result": "BLOCKED", "test_ids": ["CP-007", "CP-008"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC17", "result": "BLOCKED", "test_ids": ["CP-009", "NG-008"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC18", "result": "BLOCKED", "test_ids": ["NG-001", "NG-002", "NG-003", "NG-004"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC19", "result": "FAIL", "test_ids": ["ST-001", "ST-002", "ST-003", "ST-004", "UT-SH-001", "UT-VM-001", "UT-VM-002", "UT-VM-003", "CT-001"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC20", "result": "BLOCKED", "test_ids": ["ST-005", "ST-006", "ST-007", "VM-007", "VM-012", "NG-006", "NG-009", "NG-010", "NG-011", "NG-012"], "evidence_ids": ["EV-FAILURE"]},
+    {"id": "AC21", "result": "BLOCKED", "test_ids": ["DOC-001"], "evidence_ids": ["EV-FAILURE"]}
+  ]
+}

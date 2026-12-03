@@ -1,0 +1,5 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: OS-Q development archive keyring
+Source: local://packages/osq-repo-keyring
+License: MIT
+ The packaging and public-key distribution metadata are under the MIT license.

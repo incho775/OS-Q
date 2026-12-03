@@ -1,0 +1,11 @@
+#!/bin/sh
+# Print the running OS-Q system facts a developer usually asks about first.
+set -eu
+. /etc/os-release
+printf 'os=%s\n' "$PRETTY_NAME"
+printf 'kernel=%s\n' "$(uname -r)"
+printf 'root=%s\n' "$(findmnt -n -o OPTIONS / | cut -d, -f1)"
+printf 'home=%s\n' "$(findmnt -n -o SOURCE /home 2>/dev/null || printf 'root')"
+printf 'shares=%s\n' "$(findmnt -n -l -t virtiofs -o SOURCE | paste -sd, -)"
+if [ -e /proc/sys/fs/binfmt_misc/rosetta ]; then rosetta=enabled; else rosetta=disabled; fi
+printf 'rosetta=%s\n' "$rosetta"

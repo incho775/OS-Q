@@ -1,0 +1,54 @@
+allowed_approval_policies = ["never"]
+allowed_web_search_modes = []
+allow_appshots = false
+allow_remote_control = false
+allow_managed_hooks_only = true
+default_permissions = "osq_home"
+
+[allowed_permission_profiles]
+osq_home = true
+
+[permissions.osq_home]
+extends = ":workspace"
+
+[permissions.osq_home.filesystem]
+glob_scan_max_depth = 3
+
+[permissions.osq_home.filesystem.":workspace_roots"]
+"**/*.env" = "deny"
+
+[permissions.osq_home.network]
+enabled = false
+
+[permissions.filesystem]
+deny_read = [
+  "~/.codex/auth.json",
+  "~/.ssh",
+  "~/.gnupg",
+  "~/.aws",
+  "~/.config/gcloud",
+  "~/.config/gh/hosts.yml",
+  "~/.local/share/keyrings",
+  "~/.mozilla",
+  "~/.config/chromium",
+  "/run/user/*/bus",
+  "/run/user/*/keyring/**",
+  "/run/user/*/osq-codexd.sock",
+  "/usr/bin/sudo",
+  "/usr/bin/sudo-rs",
+  "/usr/lib/cargo/bin/sudo",
+  "/usr/lib/osq/osq-codex-broker",
+]
+
+[mcp_servers]
+
+[features]
+apps = false
+plugins = false
+browser_use = false
+browser_use_external = false
+browser_use_full_cdp_access = false
+in_app_browser = false
+computer_use = false
+multi_agent = false
+hooks = false

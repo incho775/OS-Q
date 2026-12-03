@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://os-q.local/schemas/repro-delta.v1.schema.json",
+  "title": "OS-Q reproducibility delta v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "inputs", "normalization", "result"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "inputs": {
+      "type": "object", "additionalProperties": false,
+      "required": ["left", "right", "signing_epoch"],
+      "properties": {
+        "left": {"$ref": "#/$defs/input"},
+        "right": {"$ref": "#/$defs/input"},
+        "signing_epoch": {"type": "integer", "minimum": 0}
+      }
+    },
+    "normalization": {
+      "type": "object", "additionalProperties": false,
+      "required": ["rootfs_paths", "repository_paths", "repository_index_fields"],
+      "properties": {
+        "rootfs_paths": {"const": ["/usr/share/keyrings/osq-dev-archive-keyring.gpg", "/usr/share/doc/osq-repo-keyring/key-fingerprint", "/var/lib/dpkg/info/osq-repo-keyring.md5sums"]},
+        "repository_paths": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"}},
+        "repository_index_fields": {"const": ["Size", "MD5sum", "SHA1", "SHA256", "SHA512"]}
+      }
+    },
+    "result": {
+      "type": "object", "additionalProperties": false,
+      "required": ["normalized_unsigned_payload_match", "unexpected_deltas"],
+      "properties": {
+        "normalized_unsigned_payload_match": {"type": "boolean"},
+        "unexpected_deltas": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  },
+  "$defs": {
+    "input": {
+      "type": "object", "additionalProperties": false,
+      "required": ["artifact_manifest_sha256", "signing_key_fingerprint"],
+      "properties": {
+        "artifact_manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "signing_key_fingerprint": {"type": "string", "pattern": "^[0-9A-F]{40}$"}
+      }
+    }
+  }
+}
+

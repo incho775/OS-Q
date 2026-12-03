@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+export LC_ALL=C
+authorized_keys=/home/developer/.ssh/authorized_keys
+developer_uid=$(id -u developer)
+developer_gid=$(id -g developer)
+attempt=0
+
+while [ "$attempt" -lt 25 ]; do
+  addresses=$(ip -4 -o addr show scope global 2>/dev/null | awk '{ split($4, value, "/"); print value[1] }')
+  address_count=$(printf '%s\n' "$addresses" | awk 'NF { count += 1 } END { print count + 0 }')
+  boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)
+  listening=0
+  if ss -H -ltn 2>/dev/null | awk '$4 ~ /:22$/ { found = 1 } END { exit !found }'; then
+    listening=1
+  fi
+
+  if [ -f "$authorized_keys" ] && [ ! -L "$authorized_keys" ] && \
+     [ "$(stat -c '%a:%u:%g' "$authorized_keys")" = "600:$developer_uid:$developer_gid" ] && \
+     [ "$(awk -F: '$1 == "developer" { print $2 }' /etc/shadow)" = NP ] && \
+     systemctl is-active --quiet ssh.service && [ "$listening" -eq 1 ] && \
+     [ "$address_count" -eq 1 ] && \
+     printf '%s\n' "$boot_id" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+    address=$addresses
+    printf 'OSQ_IP {"address":"%s"}\n' "$address" > /dev/hvc0
+    printf 'OSQ_READY {"ssh":true,"network":true,"boot_id":"%s"}\n' "$boot_id" > /dev/hvc0
+    exit 0
+  fi
+
+  attempt=$((attempt + 1))
+  sleep 1
+done
+
+exit 1

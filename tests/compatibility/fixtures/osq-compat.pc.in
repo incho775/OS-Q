@@ -1,0 +1,10 @@
+prefix=@PREFIX@
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=@INCLUDEDIR@
+
+Name: osq-compat
+Description: OS-Q G007 temporary shared-library fixture
+Version: 1.0.0
+Libs: -L${libdir} -losqcompat
+Cflags: -I${includedir}

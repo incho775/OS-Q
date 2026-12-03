@@ -1,0 +1,2 @@
+enable osq-codexd.socket
+disable osq-codexd.service

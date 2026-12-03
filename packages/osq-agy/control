@@ -1,0 +1,8 @@
+Package: osq-agy
+Version: @VERSION@
+Architecture: arm64
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: utils
+Priority: optional
+Depends: ca-certificates (= 20250419), dbus (= 1.16.2-2), gnome-keyring (= 48.0-1), libc6 (= 2.41-12+deb13u3), libpam-gnome-keyring (= 48.0-1)
+Description: Pinned Antigravity CLI and native OS-Q Gemini assistant runtime

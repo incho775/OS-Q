@@ -1,0 +1,12 @@
+[Unit]
+Description=Report verified OS-Q SSH and network readiness
+Wants=network-online.target ssh.service
+After=network-online.target osq-init.service ssh.service
+ConditionPathExists=/home/developer/.ssh/authorized_keys
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/osq/osq-ready
+
+[Install]
+WantedBy=multi-user.target

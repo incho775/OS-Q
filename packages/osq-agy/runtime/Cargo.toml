@@ -1,0 +1,19 @@
+# OS-Q AGY guest runtime: daemon, launcher, and privileged broker.
+# The dependency table must stay empty; the only build input is the pinned
+# Debian rustc/cargo in the builder.
+[package]
+name = "osq-agy-runtime"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[dependencies]
+
+[profile.release]
+opt-level = 2
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true
+debug = false

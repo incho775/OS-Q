@@ -1,0 +1,4 @@
+# Build output goes to the generated out/ tree, never into packages/: the
+# repository build copies packages/ verbatim and source scans read all of it.
+[build]
+target-dir = "../../../out/agy-runtime-target"

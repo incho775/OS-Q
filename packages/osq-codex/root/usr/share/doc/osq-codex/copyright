@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: OpenAI Codex CLI
+Source: https://github.com/openai/codex/tree/rust-v0.146.1
+
+Files: *
+Copyright: OpenAI
+License: Apache-2.0
+ The exact upstream LICENSE and NOTICE from rust-v0.146.1 are installed beside
+ this file and bound by SHA-256 in upstream-provenance.json.

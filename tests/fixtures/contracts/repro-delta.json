@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "inputs": {
+    "left": {"artifact_manifest_sha256": "1111111111111111111111111111111111111111111111111111111111111111", "signing_key_fingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
+    "right": {"artifact_manifest_sha256": "2222222222222222222222222222222222222222222222222222222222222222", "signing_key_fingerprint": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"},
+    "signing_epoch": 1784217600
+  },
+  "normalization": {
+    "rootfs_paths": ["/usr/share/keyrings/osq-dev-archive-keyring.gpg", "/usr/share/doc/osq-repo-keyring/key-fingerprint", "/var/lib/dpkg/info/osq-repo-keyring.md5sums"],
+    "repository_paths": ["dists/osq/InRelease", "dists/osq/Release.gpg", "pool/main/o/osq-repo-keyring/osq-repo-keyring_0.1.0-dev1_all.deb"],
+    "repository_index_fields": ["Size", "MD5sum", "SHA1", "SHA256", "SHA512"]
+  },
+  "result": {"normalized_unsigned_payload_match": true, "unexpected_deltas": []}
+}
+

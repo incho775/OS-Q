@@ -1,0 +1,8 @@
+Package: osq-multi-dep
+Version: 1.0.0-1
+Architecture: arm64
+Maintainer: OS-Q Development <devnull@os-q.invalid>
+Section: utils
+Priority: optional
+Depends: osq-dependency-a (= 1.0.0-1), osq-dependency-b (= 1.0.0-1)
+Description: Deterministic fixture with multiple repository dependencies

@@ -1,0 +1,12 @@
+# Rendered by scripts/builder/create.sh; unresolved @...@ tokens are invalid.
+vmType: vz
+arch: aarch64
+images:
+  - location: "@BUILDER_IMAGE_PATH@"
+    arch: aarch64
+    digest: "sha256:@BUILDER_IMAGE_SHA256@"
+mounts: []
+containerd:
+  system: false
+  user: false
+provision: []

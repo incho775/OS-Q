@@ -1,0 +1,13 @@
+[Unit]
+Description=Activate Apple Rosetta for Linux x86_64 binary translation
+ConditionKernelCommandLine=osq.rosetta=1
+After=local-fs.target
+Before=osq-ready.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/osq/osq-compat-root rosetta-activate
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

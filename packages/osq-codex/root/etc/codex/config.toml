@@ -1,0 +1,8 @@
+cli_auth_credentials_store = "keyring"
+web_search = "disabled"
+allow_login_shell = false
+
+[shell_environment_policy]
+inherit = "core"
+ignore_default_excludes = false
+experimental_use_profile = false

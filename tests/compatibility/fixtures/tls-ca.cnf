@@ -1,0 +1,13 @@
+[req]
+distinguished_name = subject
+prompt = no
+x509_extensions = v3_ca
+
+[subject]
+CN = OS-Q compatibility fixture
+
+[v3_ca]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,keyCertSign,cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always

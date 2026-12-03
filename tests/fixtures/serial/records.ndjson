@@ -1,0 +1,2 @@
+OSQ_IP {"address":"192.0.2.10"}
+OSQ_READY {"network":true,"ssh":true,"boot_id":"00000000-0000-0000-0000-000000000001"}

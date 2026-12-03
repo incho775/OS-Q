@@ -1,0 +1,1 @@
+admin ALL=(root) NOPASSWD:NOSETENV: /usr/lib/osq/osq-agy-broker ""

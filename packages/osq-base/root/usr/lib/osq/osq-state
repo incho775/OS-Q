@@ -1,0 +1,24 @@
+#!/bin/sh
+# Format a blank runner-created state disk once, seeded with the image's /home.
+# The OSQ_STATE label is written last, so an interrupted first boot is redone.
+set -eu
+export LC_ALL=C
+device=/dev/vdb
+[ -b "$device" ] || { echo "osq-state: $device missing" >&2; exit 1; }
+type=$(blkid -p -s TYPE -o value "$device" 2>/dev/null || true)
+label=$(blkid -p -s LABEL -o value "$device" 2>/dev/null || true)
+if [ "$type" = ext4 ] && [ "$label" = OSQ_STATE ]; then
+  exit 0
+fi
+case "$type:$label" in
+  :|ext4:) ;;
+  *) echo "osq-state: refusing to format $device holding $type $label" >&2; exit 1 ;;
+esac
+mkfs.ext4 -q -F "$device"
+seed=$(mktemp -d /run/osq-state.XXXXXX)
+trap 'umount "$seed" 2>/dev/null || true; rmdir "$seed" 2>/dev/null || true' EXIT
+mount -t ext4 "$device" "$seed"
+cp -a /home/. "$seed/"
+umount "$seed"
+e2label "$device" OSQ_STATE
+echo "osq-state: initialized $device"
